@@ -44,3 +44,10 @@ export async function fill(selector, value) {
   field.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
 }
+
+export async function submit(selector) {
+  const form = document.querySelector(selector)
+  if (!form) throw new Error(`No existe el formulario ${selector}`)
+  form.requestSubmit()
+  await nextTick()
+}

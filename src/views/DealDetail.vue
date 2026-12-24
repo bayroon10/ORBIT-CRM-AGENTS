@@ -167,28 +167,7 @@
             </BaseCard>
 
             <!-- Feed de Actividad -->
-            <BaseCard class="mb-6">
-              <div class="flex justify-between items-center mb-4">
-                <h2 class="font-semibold text-slate-50 text-lg">Actividad Reciente</h2>
-                <span class="bg-slate-800/50 border border-white/10 text-slate-400 px-2.5 py-0.5 rounded-full text-xs font-medium">{{ activities.length }}</span>
-              </div>
-
-              <div v-if="activities.length === 0" class="text-center py-4">
-                <p class="text-sm text-slate-400">Sin actividad registrada</p>
-              </div>
-
-              <div v-else class="space-y-0">
-                <div v-for="activity in activities" :key="activity.id" class="flex gap-4 py-4 border-b border-white/10 last:border-0">
-                  <div class="w-8 h-8 rounded-full bg-slate-900/50 border border-white/10 flex items-center justify-center shrink-0 shadow-sm text-sm">
-                    {{ getActivityIcon(activity.type) }}
-                  </div>
-                  <div class="flex-1 pt-1">
-                    <p class="text-sm text-slate-50">{{ activity.description }}</p>
-                    <p class="text-xs text-slate-400 mt-1">{{ formatDate(activity.created_at) }}</p>
-                  </div>
-                </div>
-              </div>
-            </BaseCard>
+            <ActivityTimeline :activities="activities" :deal-id="deal.id" :lead-id="deal.lead_id" @logged="onActivityLogged" />
 
           </div>
 
@@ -204,6 +183,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { DealsService } from '../services/deals.service'
+import ActivityTimeline from '../components/ActivityTimeline.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
@@ -281,15 +261,8 @@ const getTaskStatusVariant = (status) => {
   return map[status] || 'default'
 }
 
-const getActivityIcon = (type) => {
-  if (!type) return '💬'
-  const t = type.toLowerCase()
-  if (t.includes('nota')) return '📝'
-  if (t.includes('llamada')) return '📞'
-  if (t.includes('email') || t.includes('correo')) return '✉️'
-  if (t.includes('reunion')) return '🤝'
-  if (t.includes('webhook') || t.includes('sistema') || t.includes('cread')) return '⚙️'
-  return '💬'
+const onActivityLogged = (activity) => {
+  activities.value.unshift(activity)
 }
 
 onMounted(() => {

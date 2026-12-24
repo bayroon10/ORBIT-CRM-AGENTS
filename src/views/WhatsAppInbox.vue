@@ -3,7 +3,6 @@ import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { gsap } from 'gsap'
 import { whatsappService } from '../services/whatsapp.service'
-import OrbitEmptyState from '../components/OrbitEmptyState.vue'
 
 const router = useRouter()
 

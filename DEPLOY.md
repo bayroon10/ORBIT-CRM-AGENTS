@@ -91,7 +91,7 @@ Se verificó el estado de la base de datos remota de producción (`kgrfhfwtcanth
 | Migración | Qué hace | Urgencia |
 |---|---|---|
 | `20261224000000_fix_role_escalation_and_integrity.sql` | Impide que un vendedor se ascienda a admin; corrige correlativo de cotizaciones, permisos de admin, `updated_at`, Realtime y última ejecución de agentes | **Alta** |
-| `20261224000100_log_deal_stage_changes.sql` | Registra en la actividad cada cambio de etapa | Normal |
+| `20261224000100_deal_activity_history.sql` | Registra cada cambio de etapa y cuenta las llamadas y notas como movimiento del negocio | Normal |
 | `20261224000200_register_create_lead_agent.sql` | Crea la fila que necesitan los logs de `sub_create_lead` | Antes de reimportar ese workflow |
 
 Pasos: `npm run test:db`, respaldo, `supabase db push --yes`, y repetir la verificación de la sección 6.

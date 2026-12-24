@@ -129,7 +129,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, h } from 'vue'
 import { supabase } from '../lib/supabase'
-import OrbitPageHeader from '../components/OrbitPageHeader.vue'
 import OrbitEmptyState from '../components/OrbitEmptyState.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'

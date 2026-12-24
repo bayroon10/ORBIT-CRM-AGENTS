@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { byText, click, fill, mountApp, text, until } from './helpers.js'
+import { byText, click, fill, mountApp, submit, text, until } from './helpers.js'
 
 let ctx
 const consoleErrors = []
@@ -83,7 +83,7 @@ describe('vendedor', () => {
     expect(document.querySelector('#deal-probability').value).toBe('55')
     await fill('#deal-close', '2027-12-31')
     await fill('#deal-company', '10000000-0000-4000-8000-000000000001')
-    document.querySelector('#deal-form').dispatchEvent(new Event('submit', { cancelable: true }))
+    await submit('#deal-form')
     await until(() => expect(text('main')).toContain('Renovación de licencias'))
 
     const { data } = await ctx.supabase.from('deals').select('*, companies!company_id(name)').eq('title', 'Renovación de licencias').single()
@@ -98,7 +98,7 @@ describe('vendedor', () => {
     await until(() => expect(document.querySelector('#deal-company').value).toBe('10000000-0000-4000-8000-000000000001'))
     await fill('#deal-stage', 'ganado')
     expect(document.querySelector('#deal-probability').value).toBe('100')
-    document.querySelector('#deal-form').dispatchEvent(new Event('submit', { cancelable: true }))
+    await submit('#deal-form')
     await until(() => expect(text('main')).toContain('Renovación de licencias: Negociando → Ganado'))
     expect(text('main')).toContain('Viña Los Robles')
   })
@@ -110,7 +110,7 @@ describe('vendedor', () => {
     await until(() => expect(document.querySelector('#task-title')?.value).toBe('Enviar propuesta final'))
     expect(document.querySelector('#task-due').value).toBe(before.due_date.slice(0, 10))
     await fill('#task-title', 'Enviar propuesta firmada')
-    document.querySelector('#task-title').form.dispatchEvent(new Event('submit', { cancelable: true }))
+    await submit('form:has(#task-title)')
     await until(() => expect(text('main')).toContain('Enviar propuesta firmada'))
     const { data: after } = await ctx.supabase.from('tasks').select('*').eq('id', before.id).single()
     expect(after).toEqual({ ...before, title: 'Enviar propuesta firmada' })
@@ -119,14 +119,54 @@ describe('vendedor', () => {
   it('crea un prospecto, el agente lo califica y aparece el aviso', async () => {
     await go('/leads', 'Rodrigo Paredes')
     await click(byText('main button', 'Nuevo Lead'))
-    await until(() => expect(document.querySelector('input[placeholder="Nombre completo"]')).toBeTruthy())
-    await fill('input[placeholder="Nombre completo"]', 'Fernanda Castro')
-    await fill('input[placeholder="correo@empresa.com"]', 'fernanda@quillay.example')
-    await fill('input[placeholder="+56 9 xxxx xxxx"]', '+56 9 5550 2000')
-    await fill('input[placeholder="Ej. LinkedIn, Web, Referido"]', 'Referido')
-    await click(byText('button', 'Guardar'))
+    await until(() => expect(document.querySelector('#lead-form')).toBeTruthy())
+    await fill('#lead-name', 'Fernanda Castro')
+    await fill('#lead-email', 'fernanda@quillay.example')
+    await fill('#lead-phone', '+56 9 5550 2000')
+    await fill('#lead-source', 'Referido')
+    await submit('#lead-form')
     await until(() => expect(text('main')).toContain('Fernanda Castro'))
     await until(() => expect(text('body')).toContain('Prospecto de alta prioridad evaluado por IA'))
+  })
+})
+
+describe('vendedor: seguimiento', () => {
+  it('registrar una llamada la muestra al tiro y saca el negocio de "sin cambios"', async () => {
+    const id = '30000000-0000-4000-8000-000000000002'
+    const before = (await ctx.supabase.from('deals').select('updated_at').eq('id', id).single()).data.updated_at
+    await go(`/deals/${id}`, 'Portal de seguimiento')
+    expect(byText('.activity-form button', 'Registrar').disabled).toBe(true)
+    await fill('.activity-form textarea', 'Finanzas aprobó el presupuesto.')
+    await submit('.activity-form')
+    await until(() => expect(text('main li')).toContain('Finanzas aprobó el presupuesto.'))
+    expect(document.querySelector('.activity-form textarea').value).toBe('')
+    const { data } = await ctx.supabase.from('deals').select('updated_at').eq('id', id).single()
+    expect(new Date(data.updated_at) > new Date(before)).toBe(true)
+    // También queda en la ficha del contacto.
+    await go('/leads/20000000-0000-4000-8000-000000000002', 'Finanzas aprobó el presupuesto.')
+  })
+
+  it('calificar con IA actualiza el puntaje en la ficha', async () => {
+    const id = '20000000-0000-4000-8000-000000000005'
+    await go(`/leads/${id}`, 'aún no está disponible')
+    await click(byText('main button', 'Calificar con IA'))
+    await until(() => expect(byText('button', 'Cancelar')).toBeTruthy())
+    await click([...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Calificar'))
+    await until(() => expect(text('main')).toContain('Análisis simulado'))
+    expect(text('main')).toContain('Análisis completado')
+  })
+
+  it('edita un prospecto sin perder su empresa ni su análisis de IA', async () => {
+    const id = '20000000-0000-4000-8000-000000000001'
+    const before = (await ctx.supabase.from('leads').select('*').eq('id', id).single()).data
+    await go(`/leads/${id}`, 'Rodrigo Paredes')
+    await click(byText('main button', 'Editar'))
+    await until(() => expect(document.querySelector('#lead-company')?.value).toBe(before.company_id))
+    await fill('#lead-phone', '+56 9 5550 9999')
+    await submit('#lead-form')
+    await until(() => expect(text('main')).toContain('+56 9 5550 9999'))
+    const { data: after } = await ctx.supabase.from('leads').select('*').eq('id', id).single()
+    expect(after).toEqual({ ...before, phone: '+56 9 5550 9999' })
   })
 })
 
@@ -184,7 +224,7 @@ describe('administradora', () => {
     await until(() => expect(document.querySelectorAll('#task-assignee option').length).toBe(4))
     await fill('#task-title', 'Revisar contrato')
     await fill('#task-assignee', '00000000-0000-4000-8000-000000000003')
-    document.querySelector('#task-title').form.dispatchEvent(new Event('submit', { cancelable: true }))
+    await submit('form:has(#task-title)')
     await until(() => expect(text('main')).toContain('Revisar contrato'))
   })
 })

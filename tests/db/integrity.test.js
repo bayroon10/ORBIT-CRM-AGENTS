@@ -71,6 +71,25 @@ describe('negocios', () => {
     expect(rows[0].updated_at.getFullYear()).toBe(2020)
   })
 
+  it('registrar una llamada cuenta como movimiento; lo que escribe un agente, no', async () => {
+    const deal = await newDeal(ANA)
+    const reset = () => db.query(`UPDATE public.deals SET updated_at = '2020-06-01' WHERE id = $1`, [deal.id])
+    const year = async () => (await db.query('SELECT updated_at FROM public.deals WHERE id = $1', [deal.id])).rows[0].updated_at.getFullYear()
+
+    await reset()
+    await db.query(`INSERT INTO public.activities (type, description, deal_id) VALUES ('ai', 'Análisis', $1)`, [deal.id])
+    expect(await year()).toBe(2020)
+
+    await asUser(db, ANA, (tx) => tx.query(
+      `INSERT INTO public.activities (type, description, deal_id, created_by) VALUES ('llamada', 'Hablamos', $1, $2)`, [deal.id, ANA]))
+    expect(await year()).toBeGreaterThan(2020)
+  })
+
+  it('nadie escribe en la bitácora a nombre de otra persona', async () => {
+    await expect(asUser(db, ANA, (tx) => tx.query(
+      `INSERT INTO public.activities (type, description, created_by) VALUES ('nota', 'Falsa', $1)`, [LUIS]))).rejects.toThrow()
+  })
+
   it('cambiar de etapa deja registro en la actividad, con autor', async () => {
     const deal = await newDeal(ANA, 'Portal B2B')
     await asUser(db, ANA, (tx) => tx.query(`UPDATE public.deals SET stage = 'cotizado' WHERE id = $1`, [deal.id]))

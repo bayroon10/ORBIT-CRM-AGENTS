@@ -46,6 +46,8 @@
               Re-analizar
             </BaseButton>
 
+            <BaseButton variant="secondary" size="sm" @click="showEditModal = true">Editar</BaseButton>
+
             <BaseButton
               v-if="canDelete"
               variant="danger"
@@ -313,33 +315,14 @@
             </BaseCard>
 
             <!-- Feed de Actividad -->
-            <BaseCard>
-              <div class="flex justify-between items-center mb-4">
-                <h2 class="font-semibold text-slate-50 text-lg">Actividad Reciente</h2>
-                <span class="bg-slate-800/50 border border-white/10 text-slate-400 px-2.5 py-0.5 rounded-full text-xs font-medium">{{ activities.length }}</span>
-              </div>
-
-              <div v-if="activities.length === 0" class="text-center py-4">
-                <p class="text-sm text-slate-400">Sin actividad registrada</p>
-              </div>
-
-              <div v-else class="space-y-0">
-                <div v-for="activity in activities" :key="activity.id" class="flex gap-4 py-4 border-b border-white/10 last:border-0">
-                  <div class="w-8 h-8 rounded-full bg-slate-900/50 border border-white/10 flex items-center justify-center shrink-0 shadow-sm text-sm">
-                    {{ getActivityIcon(activity.type) }}
-                  </div>
-                  <div class="flex-1 pt-1">
-                    <p class="text-sm text-slate-50">{{ activity.description }}</p>
-                    <p class="text-xs text-slate-400 mt-1">{{ formatDate(activity.created_at) }}</p>
-                  </div>
-                </div>
-              </div>
-            </BaseCard>
+            <ActivityTimeline :activities="activities" :lead-id="lead.id" @logged="onActivityLogged" />
 
           </div>
 
         </div>
       </div>
+
+      <LeadFormModal v-model="showEditModal" :lead="lead" @saved="fetchLead" />
 
       <!-- Modal de confirmación IA -->
       <OrbitModal v-model="showAiModal" title="Calificar lead con IA">
@@ -390,9 +373,11 @@ import { LeadsService } from '../services/leads.service'
 import { AuthService } from '../services/auth.service'
 import { isAdmin } from '../constants/roles'
 import { supabase } from '../lib/supabase'
+import ActivityTimeline from '../components/ActivityTimeline.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
+import LeadFormModal from '../components/LeadFormModal.vue'
 import OrbitModal from '../components/OrbitModal.vue'
 import { formatCurrency, formatDate } from '../utils/format'
 
@@ -410,6 +395,7 @@ const showDeleteModal = ref(false)
 const deleteLoading = ref(false)
 const deleteError = ref('')
 
+const showEditModal = ref(false)
 const showAiModal = ref(false)
 const aiLoading = ref(false)
 const aiSuccess = ref(false)
@@ -420,8 +406,7 @@ const qualifyLead = async () => {
   aiError.value = ''
 
   try {
-    const { error: qualifyError } = await LeadsService.qualifyLead(lead.value.id)
-    if (qualifyError) throw qualifyError
+    await LeadsService.qualifyLead(lead.value.id)
 
     // Refrescar solo los campos AI sin destruir la vista completa
     await refreshAiFields()
@@ -573,17 +558,6 @@ const getCategoryDescription = (category) => {
   return map[category] || ''
 }
 
-const getActivityIcon = (type) => {
-  if (!type) return '💬'
-  const t = type.toLowerCase()
-  if (t.includes('nota')) return '📝'
-  if (t.includes('llamada')) return '📞'
-  if (t.includes('email') || t.includes('correo')) return '✉️'
-  if (t.includes('reunion')) return '🤝'
-  if (t.includes('webhook') || t.includes('sistema') || t.includes('cread')) return '⚙️'
-  return '💬'
-}
-
 const getDealStageVariant = (stage) => {
   const map = {
     'prospecto': 'primary',
@@ -593,6 +567,10 @@ const getDealStageVariant = (stage) => {
     'perdido': 'danger'
   }
   return map[stage] || 'default'
+}
+
+const onActivityLogged = (activity) => {
+  activities.value.unshift(activity)
 }
 
 onMounted(() => {

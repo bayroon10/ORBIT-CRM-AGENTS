@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { callEdgeFunction, supabase } from '../lib/supabase'
 
 export const LeadsService = {
   /**
@@ -69,11 +69,10 @@ export const LeadsService = {
 
   /**
    * Pide la calificación con IA. Pasa por una Edge Function para que el secreto del
-   * webhook se inyecte en el servidor; supabase-js agrega el JWT de la sesión.
+   * webhook se inyecte en el servidor y nunca viaje en el bundle del cliente.
    */
   async qualifyLead(leadId) {
-    const { data, error } = await supabase.functions.invoke('quick-processor', { body: { lead_id: leadId } })
-    return { data, error: error || (data?.error ? new Error(data.error) : null) }
+    return callEdgeFunction('quick-processor', { lead_id: leadId })
   },
 
   /**
@@ -85,6 +84,13 @@ export const LeadsService = {
       .select('id, title, value, stage, expected_close')
       .eq('lead_id', leadId)
       .order('created_at', { ascending: false })
+  },
+
+  /**
+   * Actualiza los datos de un lead.
+   */
+  async updateLead(id, payload) {
+    return supabase.from('leads').update(payload).eq('id', id).select('id').single()
   },
 
   /**

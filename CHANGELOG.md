@@ -11,7 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pronóstico: pipeline ponderado por probabilidad y ajustado por el riesgo que calcula la IA, con la lista de negocios que requieren atención.
 - Modo demo (`npm run demo`): la app completa sobre Postgres en el navegador, con las migraciones y políticas RLS reales.
 - Crear y editar negocios con probabilidad, contacto y empresa.
-- Historial de cambios de etapa en la actividad (migración pendiente de aplicar).
+- Registrar llamadas, notas, correos y reuniones desde un prospecto o un negocio.
+- Editar prospectos.
+- Historial de cambios de etapa; registrar una actividad cuenta como movimiento del negocio (migración pendiente de aplicar).
 - Pruebas automáticas de base de datos, lógica, workflows y pantallas; corren en CI.
 
 ### Security

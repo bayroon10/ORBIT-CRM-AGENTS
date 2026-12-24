@@ -110,111 +110,16 @@
     </BaseCard>
 
     <!-- ── Modal Nuevo Lead ── -->
-    <OrbitModal v-model="showModal" title="Nuevo Lead">
-      <form @submit.prevent="submitLead" class="space-y-4">
-
-        <div v-if="formError" class="bg-danger-bg text-danger p-3 rounded-lg text-sm flex items-start gap-2 border border-danger/20">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-          <span>{{ formError }}</span>
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Nombre completo *</label>
-          <input
-            v-model="form.full_name"
-            type="text"
-            required
-            placeholder="Nombre completo"
-            class="w-full border border-white/20 rounded-lg px-3 py-2 text-sm bg-slate-900/50 text-slate-50 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-          />
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Email</label>
-          <input
-            v-model="form.email"
-            type="email"
-            placeholder="correo@empresa.com"
-            class="w-full border border-white/20 rounded-lg px-3 py-2 text-sm bg-slate-900/50 text-slate-50 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-          />
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Teléfono</label>
-          <input
-            v-model="form.phone"
-            type="text"
-            placeholder="+56 9 xxxx xxxx"
-            class="w-full border border-white/20 rounded-lg px-3 py-2 text-sm bg-slate-900/50 text-slate-50 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-          />
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Estado</label>
-          <select
-            v-model="form.status"
-            class="w-full border border-white/20 rounded-lg px-3 py-2 text-sm bg-slate-900/50 text-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-          >
-            <option value="nuevo">Nuevo</option>
-            <option value="contactado">Contactado</option>
-            <option value="calificado">Calificado</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Empresa</label>
-          <select
-            v-model="form.company_id"
-            :disabled="companiesLoading"
-            class="w-full border border-white/20 rounded-lg px-3 py-2 text-sm bg-slate-900/50 text-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <option value="">{{ companiesLoading ? 'Cargando empresas...' : 'Sin empresa (Opcional)' }}</option>
-            <option v-for="company in companies" :key="company.id" :value="company.id">
-              {{ company.name }}
-            </option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Fuente</label>
-          <input
-            v-model="form.source"
-            type="text"
-            placeholder="Ej. LinkedIn, Web, Referido"
-            class="w-full border border-white/20 rounded-lg px-3 py-2 text-sm bg-slate-900/50 text-slate-50 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-          />
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Notas</label>
-          <textarea
-            v-model="form.notes"
-            rows="3"
-            placeholder="Información adicional del lead..."
-            class="w-full border border-white/20 rounded-lg px-3 py-2 text-sm bg-slate-900/50 text-slate-50 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-          ></textarea>
-        </div>
-      </form>
-
-      <template #footer>
-        <div class="flex justify-end gap-3">
-          <BaseButton variant="secondary" @click="showModal = false">Cancelar</BaseButton>
-          <BaseButton :loading="formLoading" @click="submitLead">
-            {{ formLoading ? 'Guardando...' : 'Guardar' }}
-          </BaseButton>
-        </div>
-      </template>
-    </OrbitModal>
+    <LeadFormModal v-model="showModal" @saved="fetchLeads" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { LeadsService } from '../services/leads.service'
-import { CompaniesService } from '../services/companies.service'
 import OrbitEmptyState from '../components/OrbitEmptyState.vue'
-import OrbitModal from '../components/OrbitModal.vue'
+import LeadFormModal from '../components/LeadFormModal.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
@@ -226,73 +131,7 @@ const loading = ref(true)
 const error = ref(null)
 const searchQuery = ref('')
 
-// Companies para el selector del formulario
-const companies = ref([])
-const companiesLoading = ref(false)
-
-// Modal & Form State
 const showModal = ref(false)
-const formLoading = ref(false)
-const formError = ref(null)
-
-const form = reactive({
-  full_name: '',
-  email: '',
-  phone: '',
-  status: 'nuevo',
-  company_id: '',
-  source: '',
-  notes: ''
-})
-
-const resetForm = () => {
-  form.full_name = ''
-  form.email = ''
-  form.phone = ''
-  form.status = 'nuevo'
-  form.company_id = ''
-  form.source = ''
-  form.notes = ''
-  formError.value = null
-}
-
-watch(showModal, (newVal) => {
-  if (newVal) fetchCompanies()
-  else resetForm()
-})
-
-const submitLead = async () => {
-  if (!form.full_name.trim()) {
-    formError.value = 'El nombre es obligatorio.'
-    return
-  }
-
-  formLoading.value = true
-  formError.value = null
-
-  try {
-    const { error: insertError } = await LeadsService.createLead({
-      full_name: form.full_name.trim(),
-      email: form.email.trim() || null,
-      phone: form.phone.trim() || null,
-      status: form.status,
-      company_id: form.company_id || null,
-      source: form.source.trim() || null,
-      notes: form.notes.trim() || null
-    })
-
-    if (insertError) throw insertError
-
-    showModal.value = false
-    resetForm()
-    await fetchLeads()
-  } catch (err) {
-    console.error('Error al crear lead:', err)
-    formError.value = err.message
-  } finally {
-    formLoading.value = false
-  }
-}
 
 const filteredLeads = computed(() => {
   if (!searchQuery.value) return leads.value
@@ -317,20 +156,6 @@ const getStatusVariant = (status) => {
 const formatStatus = (status) => {
   if (!status) return 'Desconocido'
   return status.charAt(0).toUpperCase() + status.slice(1)
-}
-
-const fetchCompanies = async () => {
-  companiesLoading.value = true
-  try {
-    const { data, error: err } = await CompaniesService.getCompanies()
-    if (err) throw err
-    companies.value = data || []
-  } catch (err) {
-    console.error('Error al cargar empresas para el formulario:', err)
-    // No-fatal: el <select> quedará vacío, el usuario puede crear el lead sin empresa
-  } finally {
-    companiesLoading.value = false
-  }
 }
 
 const fetchLeads = async () => {
