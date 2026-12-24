@@ -120,7 +120,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { IS_DEMO, supabase } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
 
 const router = useRouter()
 const route = useRoute()
@@ -131,7 +131,9 @@ const showPassword = ref(false)
 const loading = ref(false)
 const errorMsg = ref('')
 
-const DEMO_ACCOUNTS = [
+// Se evalúa aquí, y no importada, para que el build normal elimine esta rama.
+const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true'
+const DEMO_ACCOUNTS = !IS_DEMO ? [] : [
   { email: 'admin@demo.orbit', name: 'Camila, administradora', description: 'Ve a todo el equipo, los agentes y la configuración.' },
   { email: 'vendedor@demo.orbit', name: 'Diego, vendedor', description: 'Ve solo sus prospectos, negocios y tareas.' }
 ]

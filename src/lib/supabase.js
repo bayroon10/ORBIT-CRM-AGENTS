@@ -5,8 +5,6 @@ import { createClient } from '@supabase/supabase-js'
  * que corre en el navegador. Vite reemplaza la constante al compilar, así que en el
  * build normal esta rama y todo `src/demo` desaparecen del bundle.
  */
-export const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true'
-
 async function createSupabase() {
   if (import.meta.env.VITE_DEMO_MODE === 'true') {
     const { createDemoOptions, DEMO_KEY, DEMO_URL } = await import('../demo/index.js')

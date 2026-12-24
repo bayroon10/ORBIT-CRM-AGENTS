@@ -33,10 +33,11 @@ import OrbitSidebar from '../components/OrbitSidebar.vue'
 import OrbitHeader from '../components/OrbitHeader.vue'
 import OrbitToastContainer from '../components/OrbitToastContainer.vue'
 import DemoBanner from '../components/DemoBanner.vue'
-import { IS_DEMO, supabase } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
 
 const route = useRoute()
 const router = useRouter()
+const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true'
 
 const switchUser = async () => {
   await supabase.auth.signOut()

@@ -133,7 +133,7 @@ describe('vendedor', () => {
 describe('administradora', () => {
   it('ve los totales y el estado real de los agentes', async () => {
     await enterAs('Camila, administradora')
-    await until(() => expect(document.querySelectorAll('.agent-status')).toHaveLength(3))
+    await until(() => expect(document.querySelectorAll('.agent-status')).toHaveLength(4))
     // El resumen semanal está desactivado en los datos: antes el panel decía "Activo" siempre.
     expect(byText('.agent-status', 'Weekly Summary Agent').textContent).toContain('Inactivo')
     expect(byText('.agent-status', 'Deal Risk Agent').textContent).toMatch(/Activo/)
