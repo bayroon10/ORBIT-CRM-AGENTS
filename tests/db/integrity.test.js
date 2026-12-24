@@ -1,0 +1,91 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { asUser } from '../../src/demo/database.js'
+import { ADMIN, ANA, LUIS, createTestDb } from './helpers.js'
+
+let db
+beforeAll(async () => { db = await createTestDb() })
+afterAll(() => db.close())
+
+const newDeal = async (owner, title = 'Negocio') =>
+  (await db.query(`INSERT INTO public.deals (title, owner_id) VALUES ($1, $2) RETURNING *`, [title, owner])).rows[0]
+
+describe('numeración de cotizaciones', () => {
+  it('dos vendedores crean cotizaciones sin chocar', async () => {
+    const [dealAna, dealLuis] = [await newDeal(ANA), await newDeal(LUIS)]
+    const quote = (user, deal) => asUser(db, user, (tx) =>
+      tx.query(`INSERT INTO public.quotes (deal_id, amount) VALUES ($1, 1000) RETURNING quote_number`, [deal.id]))
+    const first = (await quote(ANA, dealAna)).rows[0].quote_number
+    const second = (await quote(LUIS, dealLuis)).rows[0].quote_number
+    expect(first).toMatch(/^COT-\d{4}-0001$/)
+    expect(second).toMatch(/^COT-\d{4}-0002$/)
+  })
+
+  it('sigue la serie después de 9999 y tolera números escritos a mano', async () => {
+    const deal = await newDeal(ANA)
+    const year = new Date().getFullYear()
+    await db.query(`INSERT INTO public.quotes (deal_id, quote_number) VALUES ($1, $2), ($1, $3)`,
+      [deal.id, `COT-${year}-9999`, `COT-${year}-REV`])
+    const { rows } = await db.query(`INSERT INTO public.quotes (deal_id) VALUES ($1) RETURNING quote_number`, [deal.id])
+    expect(rows[0].quote_number).toBe(`COT-${year}-10000`)
+  })
+})
+
+describe('tareas', () => {
+  it('un admin asigna tareas a otra persona', async () => {
+    await asUser(db, ADMIN, (tx) =>
+      tx.query(`INSERT INTO public.tasks (title, assigned_to) VALUES ('Llamar', $1)`, [ANA]))
+    const { rows } = await asUser(db, ANA, (tx) => tx.query(`SELECT title FROM public.tasks`))
+    expect(rows).toEqual([{ title: 'Llamar' }])
+  })
+
+  it('una vendedora no puede asignar tareas a otros', async () => {
+    await expect(asUser(db, ANA, (tx) =>
+      tx.query(`INSERT INTO public.tasks (title, assigned_to) VALUES ('Para Luis', $1)`, [LUIS]))).rejects.toThrow()
+  })
+})
+
+describe('empresas', () => {
+  it('un admin ve y edita las de todo el equipo; una vendedora, solo las suyas', async () => {
+    await asUser(db, ANA, (tx) => tx.query(`INSERT INTO public.companies (name, owner_id) VALUES ('De Ana', $1)`, [ANA]))
+    const names = async (id) =>
+      (await asUser(db, id, (tx) => tx.query('SELECT name FROM public.companies'))).rows.map((r) => r.name)
+    expect(await names(ADMIN)).toContain('De Ana')
+    expect(await names(LUIS)).not.toContain('De Ana')
+  })
+})
+
+describe('negocios', () => {
+  it('updated_at avanza al editar', async () => {
+    const deal = await newDeal(ANA)
+    await db.query(`UPDATE public.deals SET updated_at = '2020-06-01' WHERE id = $1`, [deal.id])
+    await asUser(db, ANA, (tx) => tx.query(`UPDATE public.deals SET value = 5 WHERE id = $1`, [deal.id]))
+    const { rows } = await db.query('SELECT updated_at FROM public.deals WHERE id = $1', [deal.id])
+    expect(rows[0].updated_at.getFullYear()).toBeGreaterThan(2020)
+  })
+
+  it('el análisis de riesgo de la IA no cuenta como actividad comercial', async () => {
+    const deal = await newDeal(ANA)
+    await db.query(`UPDATE public.deals SET updated_at = '2020-06-01' WHERE id = $1`, [deal.id])
+    await db.query(`UPDATE public.deals SET ai_risk_score = 80, ai_analyzed_at = now() WHERE id = $1`, [deal.id])
+    const { rows } = await db.query('SELECT updated_at FROM public.deals WHERE id = $1', [deal.id])
+    expect(rows[0].updated_at.getFullYear()).toBe(2020)
+  })
+
+  it('cambiar de etapa deja registro en la actividad, con autor', async () => {
+    const deal = await newDeal(ANA, 'Portal B2B')
+    await asUser(db, ANA, (tx) => tx.query(`UPDATE public.deals SET stage = 'cotizado' WHERE id = $1`, [deal.id]))
+    const { rows } = await asUser(db, ANA, (tx) =>
+      tx.query('SELECT type, description, created_by FROM public.activities WHERE deal_id = $1', [deal.id]))
+    expect(rows).toEqual([
+      { type: 'cambio_etapa', description: 'Portal B2B: Prospecto → Cotizado', created_by: ANA }
+    ])
+  })
+})
+
+describe('Realtime', () => {
+  it('publica las tablas a las que se suscribe el frontend', async () => {
+    const { rows } = await db.query(
+      `SELECT tablename FROM pg_publication_tables WHERE pubname = 'supabase_realtime'`)
+    expect(rows.map((r) => r.tablename).sort()).toEqual(['activities', 'leads', 'whatsapp_conversations'])
+  })
+})
