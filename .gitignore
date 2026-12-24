@@ -95,3 +95,6 @@ database/backups/
 backup_ORBIT-0000/
 *.backup
 *.bak
+
+# Build del modo demo
+dist-demo/
