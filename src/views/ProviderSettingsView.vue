@@ -70,20 +70,6 @@
           <span class="text-[10px] bg-slate-900/50 border border-white/10 px-2 py-0.5 rounded-full font-bold uppercase text-slate-500">Pronto</span>
         </div>
 
-        <!-- Plan Info Card -->
-        <div class="mt-6 p-5 rounded-2xl bg-slate-800/50 border border-white/10 relative overflow-hidden">
-          <div class="absolute -right-4 -top-4 w-16 h-16 bg-primary/20 rounded-full blur-xl pointer-events-none"></div>
-          <div class="flex items-center gap-2 mb-2 relative z-10">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary-300"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            <span class="text-xs font-bold text-primary-300 uppercase tracking-wide">Plan Profesional</span>
-          </div>
-          <p class="text-xs text-slate-400 leading-relaxed mb-4 relative z-10">
-            Tienes acceso a todas las funcionalidades avanzadas. El próximo ciclo de facturación es el 15 de Noviembre.
-          </p>
-          <button class="w-full py-1.5 text-xs font-medium text-primary-300 hover:bg-primary/10 rounded-lg transition-colors border border-primary/20 relative z-10">
-            Gestionar Plan
-          </button>
-        </div>
       </aside>
 
       <!-- Panel de Contenido -->

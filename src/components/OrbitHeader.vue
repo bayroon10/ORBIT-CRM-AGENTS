@@ -48,7 +48,6 @@ const routeNames = {
   Tasks:        'Tareas',
   Activity:     'Actividad',
   Quotes:       'Cotizaciones',
-  QuoteForm:    'Nueva Cotización',
   Sales:        'Ventas',
   Settings:     'Configuración',
   SettingsUsers:'Usuarios',

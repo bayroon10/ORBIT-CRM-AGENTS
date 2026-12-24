@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - La IA no podía guardar un puntaje 0: se convertía en 50.
 - Las notas de un prospecto se guardaban pero no se mostraban.
 
+### Removed
+- Tarjeta "Plan Profesional" de Configuración: anunciaba un plan y una fecha de cobro que no existen.
+- `QuoteForm.vue`, un formulario de relleno sin ruta. Las cotizaciones se crean desde el modal de Cotizaciones.
+
 ## [1.0.0] - 2026-06-19
 ### Added
 - Complete design system: Orbit components, GSAP transitions, dark theme (Phases 1-2)
