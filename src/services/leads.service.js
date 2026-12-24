@@ -68,6 +68,15 @@ export const LeadsService = {
   },
 
   /**
+   * Pide la calificación con IA. Pasa por una Edge Function para que el secreto del
+   * webhook se inyecte en el servidor; supabase-js agrega el JWT de la sesión.
+   */
+  async qualifyLead(leadId) {
+    const { data, error } = await supabase.functions.invoke('quick-processor', { body: { lead_id: leadId } })
+    return { data, error: error || (data?.error ? new Error(data.error) : null) }
+  },
+
+  /**
    * Obtiene los negocios (deals) asociados a un lead.
    */
   async getLeadDeals(leadId) {

@@ -410,34 +410,9 @@ const qualifyLead = async () => {
   aiLoading.value = true
   aiError.value = ''
 
-  // La calificación IA se procesa vía Edge Function: el secreto del webhook
-  // se inyecta server-side y nunca viaja en el bundle del cliente.
-  const EDGE_FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quick-processor`
-
   try {
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) throw new Error('Sesión inválida. Vuelve a iniciar sesión.')
-
-    const response = await fetch(EDGE_FUNCTION_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + session.access_token,
-        'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY
-      },
-      body: JSON.stringify({ lead_id: lead.value.id })
-    })
-
-    if (!response || !response.ok) {
-      throw new Error(`El servidor de automatización devolvió un código de error: ${response ? response.status : 'vacío'}`)
-    }
-
-    const text = await response.text()
-    const data = text ? JSON.parse(text) : {}
-
-    if (data.error) {
-      throw new Error(data.error)
-    }
+    const { error: qualifyError } = await LeadsService.qualifyLead(lead.value.id)
+    if (qualifyError) throw qualifyError
 
     // Refrescar solo los campos AI sin destruir la vista completa
     await refreshAiFields()
@@ -447,18 +422,9 @@ const qualifyLead = async () => {
     setTimeout(() => { aiSuccess.value = false }, 4000)
 
   } catch (err) {
+    console.error('Error al calificar el lead:', err)
     showAiModal.value = false
-    if (
-      err.name === 'TypeError' ||
-      err.message.includes('Failed to fetch') ||
-      err.message.includes('fetch') ||
-      err.message.includes('código de error: vacío') ||
-      err.message.includes('empty')
-    ) {
-      aiError.value = 'El flujo de automatización n8n no devolvió ninguna respuesta (ERR_EMPTY_RESPONSE). Asegúrate de activar el flujo en la UI de n8n.'
-    } else {
-      aiError.value = err.message || 'Error al calificar el lead'
-    }
+    aiError.value = 'No se pudo completar el análisis. Revisa en n8n que el flujo de calificación esté activo e inténtalo de nuevo.'
     setTimeout(() => { aiError.value = '' }, 6000)
   } finally {
     aiLoading.value = false
