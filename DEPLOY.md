@@ -57,7 +57,7 @@ Vue Router utiliza `history mode` para proporcionar URLs limpias (ej. `/leads`, 
 
 Cuando un usuario entra a `https://orbit-crm.vercel.app/` y navega, el navegador no refresca la página. Pero si el usuario recarga la ventana estando en `/deals`, Vercel buscará un archivo físico `/deals` y devolverá un error `404 Not Found`.
 
-Para resolver esto, el repositorio incluye un archivo [`vercel.json`](file:///c:/dev/orbit-crm/vercel.json) en la raíz:
+Para resolver esto, el repositorio incluye un archivo [`vercel.json`](./vercel.json) en la raíz:
 
 ```json
 {
@@ -118,6 +118,7 @@ Directory `dist-demo` y sin variables de entorno.
 ### Paso 3: Configurar el Proyecto (Configure Project)
 1. **Project Name:** `orbit-crm` (o el nombre que prefieras).
 2. **Framework Preset:** Selecciona **Vite** (Vercel lo detectará automáticamente).
+   En `Settings` → `General` → `Node.js Version` usa 22 o superior: Vite 8 no compila con Node 18.
 3. **Root Directory:** `./` (dejar por defecto).
 4. **Build and Output Settings:** Dejar por defecto:
    - Build Command: `npm run build`

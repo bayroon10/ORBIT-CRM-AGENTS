@@ -22,7 +22,7 @@ npm install
 npm run demo
 ```
 
-No account, no `.env`, no Docker. Open the URL that Vite prints and choose who to sign in as:
+You need a current Node.js 22 or 24. No account, no `.env`, no Docker. Open the URL that Vite prints and choose who to sign in as:
 
 - **Camila, administrator:** the whole team's pipeline, the agents and the settings.
 - **Diego, sales rep:** only his own leads, deals and tasks.
@@ -33,7 +33,7 @@ Switch between them and the data changes, because the demo runs the project's re
 
 | | |
 |---|---|
-| **Pipeline** | Kanban board for deals, plus leads, companies, tasks and quotes |
+| **Pipeline** | Kanban board for deals, plus leads, companies, tasks and quotes. Calls, notes, emails and meetings are logged on each lead and deal |
 | **Forecast** | Expected revenue by month, weighted by probability and adjusted by the AI risk score, with a list of the deals to look at today and why |
 | **AI agents** | Score new leads, assess deal risk, write a weekly summary, answer questions and create leads from chat |
 | **Live updates** | Activity feed and an alert when a lead is scored as high priority |
