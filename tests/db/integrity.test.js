@@ -82,6 +82,18 @@ describe('negocios', () => {
   })
 })
 
+describe('automatizaciones', () => {
+  it('registrar una ejecución actualiza la última corrida, sin retroceder', async () => {
+    const { rows: [{ id }] } = await db.query(`INSERT INTO public.automations (name) VALUES ('Agente') RETURNING id`)
+    const log = (status, date) => db.query(
+      `INSERT INTO public.automation_logs (automation_id, status, created_at) VALUES ($1, $2, $3)`, [id, status, date])
+    await log('success', '2026-06-02T12:00:00Z')
+    await log('failed', '2026-06-01T12:00:00Z')
+    const { rows } = await db.query('SELECT last_run_at, last_run_status FROM public.automations WHERE id = $1', [id])
+    expect(rows[0]).toEqual({ last_run_at: new Date('2026-06-02T12:00:00Z'), last_run_status: 'success' })
+  })
+})
+
 describe('Realtime', () => {
   it('publica las tablas a las que se suscribe el frontend', async () => {
     const { rows } = await db.query(

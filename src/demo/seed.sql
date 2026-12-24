@@ -65,7 +65,7 @@ FROM (VALUES
 ) AS d(n, title, value, stage, probability, close_in, lead, company, owner, risk, factors, age, idle);
 
 INSERT INTO public.tasks (title, description, status, priority, due_date, assigned_to, lead_id, deal_id)
-SELECT title, description, status, priority, (CURRENT_DATE + due)::timestamp AT TIME ZONE 'America/Santiago',
+SELECT title, description, status, priority, (CURRENT_DATE + due)::timestamp AT TIME ZONE 'UTC',
        ('00000000-0000-4000-8000-00000000000' || owner)::uuid,
        CASE WHEN lead IS NOT NULL THEN ('20000000-0000-4000-8000-00000000000' || lead)::uuid END,
        CASE WHEN deal IS NOT NULL THEN ('30000000-0000-4000-8000-00000000000' || deal)::uuid END

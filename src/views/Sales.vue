@@ -29,17 +29,20 @@
       />
       <OrbitMetricCard 
         title="Monto Total" 
-        :value="formatCurrency(totalAmount)" 
+        :value="totalAmount"
+        :format="formatCurrency"
         icon="document" 
       />
       <OrbitMetricCard 
         title="Ticket Promedio" 
-        :value="formatCurrency(averageTicket)" 
+        :value="averageTicket"
+        :format="formatCurrency"
         icon="chart" 
       />
       <OrbitMetricCard 
         title="Tasa de Cierre" 
-        :value="winRate + '%'" 
+        :value="winRate"
+        :format="(n) => n + '%'"
         icon="users" 
       />
     </div>
@@ -87,7 +90,7 @@
                 </span>
               </td>
               <td class="px-6 py-4 text-slate-400 whitespace-nowrap">
-                {{ formatDate(sale.updated_at || sale.created_at) }}
+                {{ formatDate(sale.stage_updated_at || sale.updated_at) }}
               </td>
               <td class="px-6 py-4">
                 <div class="flex items-center gap-2">
@@ -117,12 +120,13 @@ import OrbitEmptyState from '../components/OrbitEmptyState.vue'
 import OrbitMetricCard from '../components/OrbitMetricCard.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
+import { formatCurrency, formatDate } from '../utils/format'
 
 const sales = ref([])
 const loading = ref(true)
 const error = ref(null)
 
-const totalDealsCount = ref(0)
+const closedDealsCount = ref(0)
 
 const fetchSales = async () => {
   loading.value = true
@@ -134,13 +138,13 @@ const fetchSales = async () => {
     if (err) throw err
     sales.value = data || []
 
-    // 2. Obtener el conteo total para la tasa de cierre (opcional pero lo hace real)
-    const { count, error: countErr } = await SalesService.getTotalDealsCount()
+    // 2. Tasa de cierre = ganados / (ganados + perdidos)
+    const { count, error: countErr } = await SalesService.getClosedDealsCount()
       
     if (!countErr && count != null) {
-      totalDealsCount.value = count
+      closedDealsCount.value = count
     } else {
-      totalDealsCount.value = sales.value.length // fallback
+      closedDealsCount.value = sales.value.length // fallback
     }
 
   } catch (err) {
@@ -176,21 +180,8 @@ const averageTicket = computed(() => {
 })
 
 const winRate = computed(() => {
-  if (totalDealsCount.value === 0) return 0
-  return Math.round((totalSales.value / totalDealsCount.value) * 100)
+  if (closedDealsCount.value === 0) return 0
+  return Math.round((totalSales.value / closedDealsCount.value) * 100)
 })
 
-const formatCurrency = (value) => {
-  if (value === null || value === undefined) return '—'
-  return '$' + new Intl.NumberFormat('es-CL', {
-    maximumFractionDigits: 0
-  }).format(value)
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium'
-  }).format(new Date(dateString))
-}
 </script>

@@ -114,7 +114,7 @@
                   :class="getDueDateColor(task.due_date, task.status)"
                 >
                   <svg v-if="isPastDue(task.due_date) && !isCompleted(task.status)" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                  <span>{{ formatDate(task.due_date) }}</span>
+                  <span>{{ formatDate(task.due_date, { fallback: 'Sin fecha' }) }}</span>
                 </div>
               </td>
 
@@ -234,9 +234,10 @@
             <select
               v-model="newTask.assigned_to"
               id="task-assignee"
+              :disabled="!canAssign"
               class="w-full px-3 py-2 bg-slate-900/50 border border-white/20 rounded-lg text-sm text-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
             >
-              <option value="">Seleccionar responsable...</option>
+              <option v-if="canAssign" value="">Sin asignar</option>
               <option v-for="profile in profiles" :key="profile.id" :value="profile.id">
                 {{ profile.full_name }}
               </option>
@@ -310,11 +311,14 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { TasksService } from '../services/tasks.service'
+import { AuthService } from '../services/auth.service'
+import { isAdmin } from '../constants/roles'
 import OrbitEmptyState from '../components/OrbitEmptyState.vue'
 import OrbitModal from '../components/OrbitModal.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
+import { formatDate, isPastDue, parseDate, toDateInput } from '../utils/format'
 
 const tasks = ref([])
 const loading = ref(true)
@@ -327,6 +331,17 @@ const savingTask = ref(false)
 const taskError = ref(null)
 const profiles = ref([])
 const relatedOptions = ref([])
+
+// RLS solo deja a un vendedor crear tareas para sí mismo; la interfaz lo refleja en vez
+// de ofrecer una opción que la base va a rechazar.
+const currentUserId = ref('')
+const canAssign = ref(false)
+
+const loadCurrentUser = async () => {
+  const user = await AuthService.getCurrentUser()
+  currentUserId.value = user?.id ?? ''
+  canAssign.value = isAdmin(await AuthService.getUserRole(user?.id))
+}
 
 const showDeleteModal = ref(false)
 const taskToDelete = ref(null)
@@ -403,7 +418,7 @@ const openModal = async () => {
     description: '',
     priority: 'Media',
     due_date: '',
-    assigned_to: '',
+    assigned_to: currentUserId.value,
     related_type: 'none',
     related_id: ''
   }
@@ -452,6 +467,7 @@ const saveTask = async () => {
 }
 
 const toggleTaskStatus = async (task) => {
+  error.value = null
   const newStatus = isCompleted(task.status) ? 'pendiente' : 'completada'
   try {
     const { error: err } = await TasksService.updateTaskStatus(task.id, newStatus)
@@ -481,7 +497,7 @@ const editTask = async (task) => {
     title: task.title || '',
     description: task.description || '',
     priority: task.priority || 'Media',
-    due_date: task.due_date || '',
+    due_date: toDateInput(task.due_date),
     assigned_to: task.assigned_to || '',
     related_type: relType,
     related_id: relId
@@ -538,35 +554,11 @@ const formatStatus = (status) => {
   return status.charAt(0).toUpperCase() + status.slice(1)
 }
 
-const parseDate = (dateString) => {
-  if (!dateString || dateString === '' || dateString === 'null') return null
-  const hasT = dateString.includes('T')
-  const d = new Date(hasT ? dateString : dateString + 'T00:00:00')
-  if (isNaN(d.getTime())) return null
-  // Supabase a veces retorna 0001-01-01T... para timestamptz null — lo ignoramos
-  if (d.getFullYear() < 1900) return null
-  return d
-}
-
-const isPastDue = (dateString) => {
-  const dueDate = parseDate(dateString)
-  if (!dueDate) return false
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return dueDate < today
-}
-
 const getDueDateColor = (dateString, status) => {
   if (!parseDate(dateString)) return 'text-slate-400'
   if (isCompleted(status)) return 'text-slate-400'
   if (isPastDue(dateString)) return 'text-danger font-medium'
   return 'text-slate-50'
-}
-
-const formatDate = (dateString) => {
-  const date = parseDate(dateString)
-  if (!date) return 'Sin fecha'
-  return new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium' }).format(date)
 }
 
 // Data Fetching
@@ -588,5 +580,6 @@ const fetchTasks = async () => {
 
 onMounted(() => {
   fetchTasks()
+  loadCurrentUser()
 })
 </script>

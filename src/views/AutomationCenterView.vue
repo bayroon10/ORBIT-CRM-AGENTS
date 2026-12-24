@@ -125,7 +125,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { supabase } from '../lib/supabase'
+import { AutomationsService } from '../services/automations.service'
 import OrbitPageHeader from '../components/OrbitPageHeader.vue'
 import OrbitEmptyState from '../components/OrbitEmptyState.vue'
 import OrbitModal from '../components/OrbitModal.vue'
@@ -153,10 +153,7 @@ const fetchAutomations = async () => {
   loading.value = true
   error.value = null
   try {
-    const { data, error: err } = await supabase
-      .from('automations')
-      .select('id, name, description, is_active, config, last_run_at, last_run_status, created_at')
-      .order('created_at', { ascending: true })
+    const { data, error: err } = await AutomationsService.getAutomations()
       
     if (err) throw err
     automations.value = data || []
@@ -219,10 +216,7 @@ const executeToggle = async () => {
   const newActiveState = !targetAutomation.value.is_active
   
   try {
-    const { error: err } = await supabase
-      .from('automations')
-      .update({ is_active: newActiveState })
-      .eq('id', targetAutomation.value.id)
+    const { error: err } = await AutomationsService.setActive(targetAutomation.value.id, newActiveState)
       
     if (err) throw err
     
@@ -247,12 +241,7 @@ const openHistory = async (automation) => {
   historyLogs.value = []
   
   try {
-    const { data, error: err } = await supabase
-      .from('automation_logs')
-      .select('id, status, payload, created_at')
-      .eq('automation_id', automation.id)
-      .order('created_at', { ascending: false })
-      .limit(50)
+    const { data, error: err } = await AutomationsService.getLogs(automation.id)
       
     if (err) throw err
     historyLogs.value = data || []

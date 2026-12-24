@@ -156,6 +156,7 @@ import OrbitModal from '../components/OrbitModal.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
+import { formatDate } from '../utils/format'
 
 const router = useRouter()
 const companies = ref([])
@@ -230,14 +231,6 @@ const filteredCompanies = computed(() => {
     company.industry?.toLowerCase().includes(query)
   )
 })
-
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium'
-  }).format(date)
-}
 
 const fetchCompanies = async () => {
   loading.value = true

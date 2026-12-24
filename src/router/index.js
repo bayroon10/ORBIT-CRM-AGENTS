@@ -23,6 +23,7 @@ const router = createRouter({
         { path: 'leads/:id', name: 'LeadDetail', component: () => import('../views/LeadDetail.vue') },
         { path: 'deals', name: 'Deals', component: () => import('../views/Deals.vue') },
         { path: 'deals/:id', name: 'DealDetail', component: () => import('../views/DealDetail.vue') },
+        { path: 'forecast', name: 'Forecast', component: () => import('../views/Forecast.vue') },
         { path: 'companies', name: 'Companies', component: () => import('../views/Companies.vue') },
         { path: 'companies/:id', name: 'CompanyDetail', component: () => import('../views/CompanyDetail.vue') },
         { path: 'tasks', name: 'Tasks', component: () => import('../views/Tasks.vue') },

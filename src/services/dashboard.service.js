@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase'
+import { OPEN_STAGES } from '../constants/deals'
 import { AuthService } from './auth.service'
+import { AutomationsService } from './automations.service'
 
 export const DashboardService = {
   /**
@@ -20,17 +22,19 @@ export const DashboardService = {
       sentQuotesResponse,
       closedSalesResponse,
       aiLeadsResponse,
-      activitiesResponse
+      activitiesResponse,
+      automationsResponse
     ] = await Promise.all([
       supabase.from('leads').select('*', { count: 'exact', head: true }).eq('status', 'nuevo'),
-      supabase.from('deals').select('*', { count: 'exact', head: true }).in('stage', ['prospecto', 'cotizado', 'negociando']),
+      supabase.from('deals').select('*', { count: 'exact', head: true }).in('stage', OPEN_STAGES),
       supabase.from('quotes').select('*', { count: 'exact', head: true }).eq('status', 'sent'),
       supabase.from('deals').select('value').eq('stage', 'ganado'),
       supabase.from('leads').select('id, full_name, ai_score, ai_category'),
       supabase.from('activities')
         .select('id, type, description, created_at, leads(full_name)')
         .order('created_at', { ascending: false })
-        .limit(5)
+        .limit(5),
+      AutomationsService.getAutomations()
     ])
 
     // Verificación de errores en paralelo
@@ -40,6 +44,7 @@ export const DashboardService = {
     if (closedSalesResponse.error) throw closedSalesResponse.error
     if (aiLeadsResponse.error) throw aiLeadsResponse.error
     if (activitiesResponse.error) throw activitiesResponse.error
+    if (automationsResponse.error) throw automationsResponse.error
 
     const totalVentas = closedSalesResponse.data?.reduce((sum, item) => sum + Number(item.value || 0), 0) || 0
 
@@ -78,7 +83,8 @@ export const DashboardService = {
       },
       agentStats,
       topAiLeads,
-      activities: activitiesResponse.data || []
+      activities: activitiesResponse.data || [],
+      agents: automationsResponse.data || []
     }
   }
 }

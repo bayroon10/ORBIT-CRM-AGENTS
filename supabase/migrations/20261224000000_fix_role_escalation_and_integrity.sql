@@ -14,6 +14,7 @@
 --   INT-02 profiles / companies / tasks: "los admins ven todo" no se cumplía.
 --   INT-03 deals.updated_at nunca cambiaba después del INSERT.
 --   INT-04 Realtime: leads y activities no estaban en la publicación.
+--   INT-05 automations.last_run_*: nadie los escribía, el panel mostraba "Nunca".
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -151,10 +152,32 @@ BEGIN
 END;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- 7. INT-05: la última ejecución se deriva de los logs que ya escribe n8n
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION "public"."sync_automation_last_run"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  UPDATE public.automations
+     SET last_run_at = NEW.created_at, last_run_status = NEW.status
+   WHERE id = NEW.automation_id
+     AND (last_run_at IS NULL OR last_run_at <= NEW.created_at);
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS "trg_sync_automation_last_run" ON "public"."automation_logs";
+CREATE TRIGGER "trg_sync_automation_last_run"
+    AFTER INSERT ON "public"."automation_logs"
+    FOR EACH ROW EXECUTE FUNCTION "public"."sync_automation_last_run"();
+
 -- ============================================================================
 -- ROLLBACK (manual)
 --   DROP TRIGGER trg_protect_profile_privileges ON public.profiles;   -- reabre SEC-05
 --   DROP TRIGGER trg_touch_deal_updated_at ON public.deals;
+--   DROP TRIGGER trg_sync_automation_last_run ON public.automation_logs;
 --   Las políticas y generate_quote_number() anteriores están en
 --   20260705054055_remote_schema.sql.
 -- ============================================================================

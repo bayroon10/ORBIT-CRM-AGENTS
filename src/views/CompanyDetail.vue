@@ -226,6 +226,7 @@ import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
 import OrbitModal from '../components/OrbitModal.vue'
+import { formatCurrency, formatDate } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -311,6 +312,8 @@ const updateCompany = async () => {
         website: editForm.website.trim() || null
       })
       .eq('id', route.params.id)
+      .select('id')
+      .single()
 
     if (updError) throw updError
 
@@ -333,6 +336,8 @@ const deleteCompany = async () => {
       .from('companies')
       .delete()
       .eq('id', route.params.id)
+      .select('id')
+      .single()
 
     if (delError) throw delError
 
@@ -350,17 +355,6 @@ const formatUrl = (url) => {
   if (!url) return '#'
   if (!url.startsWith('http://') && !url.startsWith('https://')) return 'https://' + url
   return url
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium' }).format(date)
-}
-
-const formatCurrency = (value) => {
-  if (!value && value !== 0) return '—'
-  return '$' + new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(value)
 }
 
 const getLeadStatusVariant = (status) => {

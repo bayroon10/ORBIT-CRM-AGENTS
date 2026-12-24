@@ -28,7 +28,7 @@
           </div>
           <div class="flex space-x-3 items-center">
             <BaseButton
-              v-if="lead.ai_score === null"
+              v-if="lead.ai_score == null"
               variant="primary"
               @click="showAiModal = true"
             >
@@ -262,6 +262,14 @@
                   </div>
                 </div>
 
+                <div class="flex items-start gap-3 py-3 border-b border-white/10">
+                  <div class="w-8 flex justify-center text-slate-500">📝</div>
+                  <div class="min-w-0">
+                    <div class="text-xs text-slate-500 uppercase tracking-wide">Notas</div>
+                    <div class="text-sm font-medium whitespace-pre-line break-words" :class="lead.notes ? 'text-slate-50' : 'text-slate-500'">{{ lead.notes || 'Sin notas' }}</div>
+                  </div>
+                </div>
+
                 <div class="flex items-center gap-3 py-3">
                   <div class="w-8 flex justify-center text-slate-500">📅</div>
                   <div>
@@ -386,6 +394,7 @@ import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
 import OrbitModal from '../components/OrbitModal.vue'
+import { formatCurrency, formatDate } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -510,21 +519,6 @@ const fetchLead = async () => {
   } finally {
     loading.value = false
   }
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium'
-  }).format(date)
-}
-
-const formatCurrency = (value) => {
-  if (!value && value !== 0) return '—'
-  return '$' + new Intl.NumberFormat('es-CL', {
-    maximumFractionDigits: 0
-  }).format(value)
 }
 
 const getStatusVariant = (status) => {

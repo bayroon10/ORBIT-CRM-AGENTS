@@ -37,7 +37,7 @@ export const LeadsService = {
   async getLeadById(id) {
     return supabase
       .from('leads')
-      .select('id, full_name, email, phone, status, source, created_at, company_id, ai_score, ai_category, ai_summary, ai_next_step, ai_analyzed_at, companies!company_id(name)')
+      .select('id, full_name, email, phone, status, source, notes, created_at, company_id, ai_score, ai_category, ai_summary, ai_next_step, ai_analyzed_at, companies!company_id(name)')
       .eq('id', id)
       .single()
   },
@@ -95,5 +95,7 @@ export const LeadsService = {
       .from('leads')
       .delete()
       .eq('id', id)
+      .select('id')
+      .single()
   }
 }

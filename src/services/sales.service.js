@@ -6,12 +6,14 @@ export const SalesService = {
       .from('deals')
       .select('*, leads(full_name), profiles(full_name)')
       .eq('stage', 'ganado')
-      .order('updated_at', { ascending: false })
+      .order('stage_updated_at', { ascending: false })
   },
 
-  async getTotalDealsCount() {
+  /** Negocios que llegaron a un resultado. Los abiertos todavía no son ni éxito ni fracaso. */
+  async getClosedDealsCount() {
     return await supabase
       .from('deals')
       .select('*', { count: 'exact', head: true })
+      .in('stage', ['ganado', 'perdido'])
   }
 }

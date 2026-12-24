@@ -1,115 +1,47 @@
 <template>
-  <div class="agent-status-panel bg-surface rounded-xl border border-border p-5 mb-8">
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="text-lg font-bold text-text-main flex items-center gap-2">
-        <svg class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-        </svg>
-        Centro de Agentes de IA
-      </h3>
-    </div>
+  <BaseCard class="mb-8">
+    <h3 class="text-lg font-bold text-slate-50 flex items-center gap-2 mb-4">
+      <svg class="w-5 h-5 text-primary-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+      </svg>
+      Centro de Agentes de IA
+    </h3>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      <!-- Deal Risk Agent -->
-      <div class="bg-surface-container rounded-lg p-4 border border-border flex flex-col">
-        <div class="flex items-start justify-between mb-2">
-          <div>
-            <h4 class="font-semibold text-text-main">Deal Risk Agent</h4>
-            <p class="text-xs text-text-secondary">Monitoreo de riesgo en tiempo real</p>
+    <p v-if="agents.length === 0" class="text-sm text-slate-400">
+      No hay agentes registrados en la tabla de automatizaciones.
+    </p>
+
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div v-for="agent in agents" :key="agent.id" class="agent-status bg-slate-800/40 rounded-xl p-4 border border-white/10 flex flex-col">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <div class="min-w-0">
+            <h4 class="font-semibold text-slate-50">{{ agent.name }}</h4>
+            <p class="text-xs text-slate-400">{{ agent.description }}</p>
           </div>
-          <BaseBadge :variant="agentStatus.dealRisk ? 'success' : 'default'">
-            {{ agentStatus.dealRisk ? 'Activo' : 'Inactivo' }}
+          <BaseBadge :variant="agent.is_active ? 'success' : 'default'" class="shrink-0">
+            {{ agent.is_active ? 'Activo' : 'Inactivo' }}
           </BaseBadge>
         </div>
-        <div class="mt-auto pt-3 flex items-center justify-between text-xs border-t border-border mt-3">
-          <span class="text-text-muted">Última ejecución:</span>
-          <span class="text-text-main font-medium">{{ lastRuns.dealRisk || '—' }}</span>
-        </div>
-      </div>
-
-      <!-- Weekly Summary Agent -->
-      <div class="bg-surface-container rounded-lg p-4 border border-border flex flex-col">
-        <div class="flex items-start justify-between mb-2">
-          <div>
-            <h4 class="font-semibold text-text-main">Weekly Summary Agent</h4>
-            <p class="text-xs text-text-secondary">Reporte ejecutivo semanal</p>
-          </div>
-          <BaseBadge :variant="agentStatus.weeklySummary ? 'success' : 'default'">
-            {{ agentStatus.weeklySummary ? 'Activo' : 'Inactivo' }}
-          </BaseBadge>
-        </div>
-        <div class="mt-auto pt-3 flex items-center justify-between text-xs border-t border-border mt-3">
-          <span class="text-text-muted">Última ejecución:</span>
-          <span class="text-text-main font-medium">{{ lastRuns.weeklySummary || '—' }}</span>
-        </div>
-      </div>
-
-      <!-- Queue Watcher -->
-      <div class="bg-surface-container rounded-lg p-4 border border-border flex flex-col">
-        <div class="flex items-start justify-between mb-2">
-          <div>
-            <h4 class="font-semibold text-text-main">Queue Watcher</h4>
-            <p class="text-xs text-text-secondary">Reintento de automatizaciones</p>
-          </div>
-          <BaseBadge :variant="agentStatus.queueWatcher ? 'success' : 'default'">
-            {{ agentStatus.queueWatcher ? 'Activo' : 'Inactivo' }}
-          </BaseBadge>
-        </div>
-        <div class="mt-auto pt-3 flex items-center justify-between text-xs border-t border-border mt-3">
-          <span class="text-text-muted">Última ejecución:</span>
-          <span class="text-text-main font-medium">{{ lastRuns.queueWatcher || '—' }}</span>
+        <div class="mt-auto pt-3 flex items-center justify-between gap-3 text-xs border-t border-white/10">
+          <span class="text-slate-500">Última ejecución:</span>
+          <span class="font-medium" :class="hasFailed(agent) ? 'text-danger' : 'text-slate-50'">
+            {{ formatDateTime(agent.last_run_at, { fallback: 'Sin registros', dateStyle: 'short' }) }}{{ hasFailed(agent) ? ' · falló' : '' }}
+          </span>
         </div>
       </div>
     </div>
-  </div>
+  </BaseCard>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { supabase } from '../lib/supabase'
+import { formatDateTime } from '../utils/format'
 import BaseBadge from './BaseBadge.vue'
+import BaseCard from './BaseCard.vue'
 
-// Local state for UI
-const agentStatus = ref({
-  dealRisk: true,
-  weeklySummary: true,
-  queueWatcher: true
+defineProps({
+  /** Filas de la tabla `automations`. */
+  agents: { type: Array, default: () => [] }
 })
 
-const lastRuns = ref({
-  dealRisk: null,
-  weeklySummary: null,
-  queueWatcher: null
-})
-
-const fetchLogs = async () => {
-  try {
-    // Attempt to read from automation_logs to infer last execution times
-    const { data, error } = await supabase
-      .from('automation_logs')
-      .select('created_at, automations(name)')
-      .order('created_at', { ascending: false })
-      .limit(10)
-
-    if (error) {
-      console.warn('Could not load automation_logs', error)
-      return
-    }
-
-    if (data && data.length > 0) {
-      // Find latest for each
-      const dr = data.find(l => l.automations?.name === 'Deal Risk' || l.automations?.name?.includes('Deal Risk'))
-      if (dr) lastRuns.value.dealRisk = new Date(dr.created_at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })
-
-      const ws = data.find(l => l.automations?.name === 'Weekly Summary' || l.automations?.name?.includes('Weekly Summary'))
-      if (ws) lastRuns.value.weeklySummary = new Date(ws.created_at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })
-    }
-  } catch (e) {
-    console.error('Error fetching logs', e)
-  }
-}
-
-onMounted(() => {
-  fetchLogs()
-})
+const hasFailed = (agent) => ['failed', 'error'].includes(agent.last_run_status)
 </script>

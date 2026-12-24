@@ -33,6 +33,7 @@
             <BaseBadge :variant="getStageVariant(deal.stage)">
               {{ deal.stage ? deal.stage.charAt(0).toUpperCase() + deal.stage.slice(1) : '' }}
             </BaseBadge>
+            <BaseButton variant="secondary" @click="showEditModal = true">Editar</BaseButton>
             <button 
               @click="router.push('/deals')"
               class="px-4 py-2 border border-white/10 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-50 hover:bg-slate-800/50 transition-colors"
@@ -193,6 +194,8 @@
 
         </div>
       </div>
+
+      <DealFormModal v-model="showEditModal" :deal="deal" @saved="fetchDeal" />
     </template>
   </div>
 </template>
@@ -204,6 +207,8 @@ import { DealsService } from '../services/deals.service'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
+import DealFormModal from '../components/DealFormModal.vue'
+import { formatCurrency, formatDate, formatDateTime, isPastDue } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -213,6 +218,7 @@ const activities = ref([])
 const tasks = ref([])
 const loading = ref(true)
 const error = ref(null)
+const showEditModal = ref(false)
 
 const fetchDeal = async () => {
   loading.value = true
@@ -249,42 +255,10 @@ const fetchDeal = async () => {
   }
 }
 
-const formatDate = (dateString) => {
-  if (!dateString) return '—'
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium'
-  }).format(date)
-}
-
-const formatDateTime = (dateString) => {
-  if (!dateString) return '—'
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date)
-}
-
 const getRiskVariant = (score) => {
   if (score >= 75) return 'danger'
   if (score >= 40) return 'warning'
   return 'success'
-}
-
-const formatCurrency = (value) => {
-  if (!value && value !== 0) return '—'
-  return '$' + new Intl.NumberFormat('es-CL', {
-    maximumFractionDigits: 0
-  }).format(value)
-}
-
-const isPastDue = (dateString) => {
-  if (!dateString) return false
-  const closeDate = new Date(dateString + 'T00:00:00')
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return closeDate < today
 }
 
 const getStageVariant = (stage) => {

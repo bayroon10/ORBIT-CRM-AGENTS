@@ -29,6 +29,8 @@ const groupedConversations = computed(() => {
         unread: 0
       }
     }
+    // Un mensaje que llega por Realtime no trae el join con `leads`: se toma de uno anterior.
+    groups[msg.phone].lead ??= msg.leads
     if (msg.direction === 'inbound' && !msg.read) {
       groups[msg.phone].unread++
     }
@@ -56,8 +58,8 @@ async function selectConversation(phone) {
   try {
     await whatsappService.markAsRead(phone)
     selectedMessages.value = await whatsappService.getConversationByPhone(phone)
-    const group = groupedConversations.value.find(g => g.phone === phone)
-    if (group) group.unread = 0
+    // Se marca en los mensajes, no en el grupo: el grupo es un computed y se recalcula.
+    conversations.value.forEach(msg => { if (msg.phone === phone) msg.read = true })
     await nextTick()
     scrollToBottom()
   } catch (e) {
@@ -87,9 +89,11 @@ function getLeadName(conv) {
 // Realtime: escuchar nuevos mensajes
 function setupRealtime() {
   realtimeChannel.value = whatsappService.subscribeToConversations((newMsg) => {
-    conversations.value.unshift(newMsg)
-    if (selectedPhone.value === newMsg.phone) {
+    const isOpen = selectedPhone.value === newMsg.phone
+    conversations.value.unshift({ ...newMsg, read: newMsg.read || isOpen })
+    if (isOpen) {
       selectedMessages.value.push(newMsg)
+      whatsappService.markAsRead(newMsg.phone).catch(e => console.error('Error al marcar como leído:', e))
       nextTick(() => scrollToBottom())
     }
   })

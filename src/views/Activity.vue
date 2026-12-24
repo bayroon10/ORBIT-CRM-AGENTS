@@ -133,6 +133,7 @@ import OrbitPageHeader from '../components/OrbitPageHeader.vue'
 import OrbitEmptyState from '../components/OrbitEmptyState.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
+import { formatDateTime } from '../utils/format'
 
 const activities = ref([])
 const loading = ref(true)
@@ -223,15 +224,6 @@ const getIconComponent = (type) => {
   return () => h('svg', { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", 'stroke-width': "2", 'stroke-linecap': "round", 'stroke-linejoin': "round" }, [
     h('polyline', { points: "22 12 18 12 15 21 9 3 6 12 2 12" })
   ])
-}
-
-const formatDateTime = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date)
 }
 
 // Obtener datos

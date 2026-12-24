@@ -19,7 +19,26 @@
         <span class="leading-snug">{{ errorMsg }}</span>
       </div>
 
-      <form @submit.prevent="handleLogin" class="flex flex-col gap-5">
+      <!-- Modo demo: entrar con un clic -->
+      <div v-if="IS_DEMO" class="flex flex-col gap-3">
+        <p class="text-sm text-slate-400 text-center leading-relaxed">
+          Elige con quién entrar. Cada rol ve datos distintos porque los permisos los aplica la base.
+        </p>
+        <button
+          v-for="account in DEMO_ACCOUNTS"
+          :key="account.email"
+          type="button"
+          :disabled="loading"
+          class="w-full px-4 py-3 rounded-lg border border-white/10 bg-slate-950/50 hover:border-primary hover:bg-slate-900/80 transition-all text-left disabled:opacity-70 disabled:cursor-wait"
+          @click="enterDemo(account)"
+        >
+          <span class="block text-sm font-semibold text-slate-50">{{ account.name }}</span>
+          <span class="block text-xs text-slate-400 mt-0.5">{{ account.description }}</span>
+        </button>
+        <p v-if="loading" class="text-xs text-slate-400 text-center" role="status">Iniciando Postgres en tu navegador...</p>
+      </div>
+
+      <form v-else @submit.prevent="handleLogin" class="flex flex-col gap-5">
         <!-- Email Field -->
         <div class="flex flex-col gap-1.5">
           <label class="text-xs font-semibold tracking-wide text-slate-400 uppercase" for="email">Correo electrónico</label>
@@ -84,7 +103,7 @@
       </form>
 
       <!-- Footer / Alternatives -->
-      <div class="mt-8 flex flex-col gap-4">
+      <div v-if="!IS_DEMO" class="mt-8 flex flex-col gap-4">
         <div class="relative flex items-center">
           <div class="flex-grow border-t border-white/10"></div>
           <span class="mx-4 text-slate-400 text-xs uppercase tracking-widest font-semibold">Solo Acceso Privado</span>
@@ -101,7 +120,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { supabase } from '../lib/supabase'
+import { IS_DEMO, supabase } from '../lib/supabase'
 
 const router = useRouter()
 const route = useRoute()
@@ -111,6 +130,17 @@ const password = ref('')
 const showPassword = ref(false)
 const loading = ref(false)
 const errorMsg = ref('')
+
+const DEMO_ACCOUNTS = [
+  { email: 'admin@demo.orbit', name: 'Camila, administradora', description: 'Ve a todo el equipo, los agentes y la configuración.' },
+  { email: 'vendedor@demo.orbit', name: 'Diego, vendedor', description: 'Ve solo sus prospectos, negocios y tareas.' }
+]
+
+const enterDemo = (account) => {
+  email.value = account.email
+  password.value = 'demo'
+  return handleLogin()
+}
 
 const handleLogin = async () => {
   errorMsg.value = ''
