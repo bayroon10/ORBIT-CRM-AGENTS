@@ -41,7 +41,7 @@
           },
           "sendBody": true,
           "specifyBody": "json",
-          "jsonBody": "{\"contents\":[{\"parts\":[{\"text\":\"Eres un extractor de información comercial experto. Extrae de forma estructurada los datos del lead a partir del texto ingresado por el usuario.\\n\\nREGLAS DE EXTRACCIÓN:\\n- full_name: Nombre y apellido del lead (OBLIGATORIO). Si no hay nombre de persona claro, responde null.\\n- email: Correo electrónico o null.\\n- phone: Teléfono o null.\\n- source: Canal de origen mencionado o 'chat'.\\n- notes: Detalles extras, intereses u observaciones mencionadas o null.\\n- company_name: Nombre de la empresa u organización mencionada o null.\\n\\nCRÍTICO: Responde ÚNICAMENTE con este JSON plano, sin markdown, sin texto extra:\\n{\\n  \\\"full_name\\\": string|null,\\n  \\\"email\\\": string|null,\\n  \\\"phone\\\": string|null,\\n  \\\"source\\\": string,\\n  \\\"notes\\\": string|null,\\n  \\\"company_name\\\": string|null\\n}\\n\\nTexto del usuario: {{ $json.raw_text }}\"}]}],\"generationConfig\":{\"temperature\":0.1,\"maxOutputTokens\":2000,\"responseMimeType\":\"application/json\"}}",
+          "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: \"Eres un extractor de información comercial experto. Extrae de forma estructurada los datos del lead a partir del texto ingresado por el usuario.\\n\\nREGLAS DE EXTRACCIÓN:\\n- full_name: Nombre y apellido del lead (OBLIGATORIO). Si no hay nombre de persona claro, responde null.\\n- email: Correo electrónico o null.\\n- phone: Teléfono o null.\\n- source: Canal de origen mencionado o 'chat'.\\n- notes: Detalles extras, intereses u observaciones mencionadas o null.\\n- company_name: Nombre de la empresa u organización mencionada o null.\\n\\nCRÍTICO: Responde ÚNICAMENTE con este JSON plano, sin markdown, sin texto extra:\\n{\\n  \\\"full_name\\\": string|null,\\n  \\\"email\\\": string|null,\\n  \\\"phone\\\": string|null,\\n  \\\"source\\\": string,\\n  \\\"notes\\\": string|null,\\n  \\\"company_name\\\": string|null\\n}\\n\\nTexto del usuario: \" + ($json.raw_text) }] }], generationConfig: {\"temperature\": 0.1, \"maxOutputTokens\": 2000, \"responseMimeType\": \"application/json\"} }) }}",
           "options": {},
           "authentication": "predefinedCredentialType",
           "nodeCredentialType": "googlePalmApi"
@@ -164,7 +164,7 @@
       },
       {
         "parameters": {
-          "jsCode": "const companyResponse = $input.first().json;\nconst leadData = $('Parsear Datos Extraidos').first().json;\n\nlet companyId = null;\nif (Array.isArray(companyResponse) && companyResponse.length > 0 && companyResponse[0].id) {\n  companyId = companyResponse[0].id;\n} else if (companyResponse && companyResponse.id) {\n  companyId = companyResponse.id;\n}\n\nreturn [{\n  json: {\n    automation_id: 'sub_create_lead_agent',\n    full_name: leadData.full_name,\n    email: leadData.email,\n    phone: leadData.phone,\n    source: leadData.source || 'chat',\n    status: 'nuevo',\n    company_id: companyId,\n    notes: leadData.notes\n  }\n}];"
+          "jsCode": "const companyResponse = $input.first().json;\nconst leadData = $('Parsear Datos Extraidos').first().json;\n\nlet companyId = null;\nif (Array.isArray(companyResponse) && companyResponse.length > 0 && companyResponse[0].id) {\n  companyId = companyResponse[0].id;\n} else if (companyResponse && companyResponse.id) {\n  companyId = companyResponse.id;\n}\n\nreturn [{\n  json: {\n    automation_id: '7d0f3c52-5b1e-4c0a-9a57-1f4f6c9f2a10',\n    full_name: leadData.full_name,\n    email: leadData.email,\n    phone: leadData.phone,\n    source: leadData.source || 'chat',\n    status: 'nuevo',\n    company_id: companyId,\n    notes: leadData.notes\n  }\n}];"
         },
         "id": "assign-company-id-001",
         "name": "Asignar Company ID",
@@ -253,7 +253,7 @@
           },
           "sendBody": true,
           "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ automation_id: 'sub_create_lead_agent', status: 'success', payload: { trigger_event: 'sub_create_lead', lead_id: (Array.isArray($json) ? $json[0].id : $json.id), full_name: (Array.isArray($json) ? $json[0].full_name : $json.full_name) } }) }}",
+          "jsonBody": "={{ JSON.stringify({ automation_id: '7d0f3c52-5b1e-4c0a-9a57-1f4f6c9f2a10', status: 'success', payload: { trigger_event: 'sub_create_lead', lead_id: (Array.isArray($json) ? $json[0].id : $json.id), full_name: (Array.isArray($json) ? $json[0].full_name : $json.full_name) } }) }}",
           "options": {}
         },
         "id": "log-success-create-lead-001",
@@ -345,7 +345,7 @@
           },
           "sendBody": true,
           "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ automation_id: 'sub_create_lead_agent', status: 'failed', payload: { trigger_event: 'sub_create_lead', error_message: $json.execution?.error?.message || 'Error en ejecucion de sub_create_lead', workflow: $json.workflow?.name, node: $json.execution?.lastNodeExecuted } }) }}",
+          "jsonBody": "={{ JSON.stringify({ automation_id: '7d0f3c52-5b1e-4c0a-9a57-1f4f6c9f2a10', status: 'failed', payload: { trigger_event: 'sub_create_lead', error_message: $json.execution?.error?.message || 'Error en ejecucion de sub_create_lead', workflow: $json.workflow?.name, node: $json.execution?.lastNodeExecuted } }) }}",
           "options": {}
         },
         "id": "log-error-create-lead-001",
