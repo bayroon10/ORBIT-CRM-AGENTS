@@ -43,10 +43,10 @@ En Vite, solo las variables que comienzan con el prefijo `VITE_` son embebidas e
 |---|---|---|
 | `VITE_SUPABASE_URL` | `https://kgrfhfwtcanthrymmvkb.supabase.co` | Production, Preview |
 | `VITE_SUPABASE_ANON_KEY` | *(Anon Key pública de tu proyecto Supabase)* | Production, Preview |
-| `VITE_N8N_WEBHOOK_URL` | `https://tu-instancia-n8n.com/webhook/lead-qualifier` | Production, Preview |
-| `VITE_N8N_WEBHOOK_SECRET` | *(Secret para firma/autenticación de webhooks)* | Production, Preview |
+| `VITE_N8N_PUBLIC_URL` | *(Opcional)* Dominio público de n8n; solo se muestra en Integraciones | Production, Preview |
 
 > ⚠️ **DIRECTIVA DE SEGURIDAD CRÍTICA:**  
+> Si en Vercel existe `VITE_N8N_WEBHOOK_SECRET`, elimínala: el código ya no la usa y el prefijo `VITE_` la dejaría expuesta en el navegador si alguien vuelve a leerla.  
 > **NUNCA** agregues `SUPABASE_SERVICE_ROLE_KEY` ni `VITE_SUPABASE_SERVICE_ROLE_KEY` en Vercel. La Service Role Key omite por completo todas las políticas RLS de Supabase. Si esa clave llega al navegador, cualquier usuario podría leer o borrar toda la base de datos.
 
 ---
@@ -84,7 +84,24 @@ Se verificó el estado de la base de datos remota de producción (`kgrfhfwtcanth
   4. `20260722115547_migrate_cotizaciones_to_quotes.sql` (Modelo canónico de cotizaciones)
   5. `20260727000000_security_fixes_sec_vuln_01_02_04.sql` (Fixes RLS de automations, leads/deals reasignación admin y webhook dinámico)
 
-*Resultado:* La base de datos de producción se encuentra totalmente actualizada y blindada con las reglas de seguridad vigentes. No se requieren ejecuciones manuales adicionales en la base de datos.
+*Resultado (al 27-07-2026):* esas 5 migraciones estaban aplicadas.
+
+### Pendientes de aplicar
+
+| Migración | Qué hace | Urgencia |
+|---|---|---|
+| `20261224000000_fix_role_escalation_and_integrity.sql` | Impide que un vendedor se ascienda a admin; corrige correlativo de cotizaciones, permisos de admin, `updated_at`, Realtime y última ejecución de agentes | **Alta** |
+| `20261224000100_log_deal_stage_changes.sql` | Registra en la actividad cada cambio de etapa | Normal |
+| `20261224000200_register_create_lead_agent.sql` | Crea la fila que necesitan los logs de `sub_create_lead` | Antes de reimportar ese workflow |
+
+Pasos: `npm run test:db`, respaldo, `supabase db push --yes`, y repetir la verificación de la sección 6.
+El frontend nuevo funciona con la base anterior, pero mejor aplicar primero las migraciones.
+
+### Publicar el demo
+
+`npm run build:demo` genera `dist-demo/`, un sitio estático sin backend. En Vercel puede ser un
+segundo proyecto sobre el mismo repositorio, con Build Command `npm run build:demo`, Output
+Directory `dist-demo` y sin variables de entorno.
 
 ---
 
@@ -112,8 +129,7 @@ Despliega la sección **Environment Variables** e ingresa las siguientes llaves:
 
 1. `VITE_SUPABASE_URL` = `https://kgrfhfwtcanthrymmvkb.supabase.co`
 2. `VITE_SUPABASE_ANON_KEY` = `<TU_SUPABASE_ANON_KEY_DE_PRODUCCION>`
-3. `VITE_N8N_WEBHOOK_URL` = `<TU_URL_DE_WEBHOOK_N8N_O_NGROK>`
-4. `VITE_N8N_WEBHOOK_SECRET` = `<TU_SECRET_DE_N8N>`
+3. `VITE_N8N_PUBLIC_URL` = `<DOMINIO_PUBLICO_DE_N8N>` *(opcional)*
 
 ### Paso 5: Desplegar
 1. Haz clic en el botón **"Deploy"**.

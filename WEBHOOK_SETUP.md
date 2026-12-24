@@ -18,9 +18,20 @@ El pipeline de procesamiento opera mediante una arquitectura orientada a eventos
 
 A continuación se detallan los parámetros operativos y de seguridad del entorno productivo:
 
-- **Dominio Estático ngrok**: `alfalfa-excusably-zestfully.ngrok-free.dev`
-- **Endpoint de Producción n8n**: `https://alfalfa-excusably-zestfully.ngrok-free.dev/webhook/lead-qualifier`
-- **Protocolo de Seguridad**: Basado en modelo **Zero Trust**. Las claves de ngrok, los secretos webhooks y las credenciales críticas están estrictamente aisladas mediante variables de entorno en el archivo `.env` consolidado. No existe exposición de credenciales en texto plano dentro de la topología del orquestador.
+- **Dominio Estático ngrok**: `<tu-dominio>.ngrok-free.app`
+- **Endpoint de Producción n8n**: `https://<tu-dominio>.ngrok-free.app/webhook/lead-qualifier`
+- **Autenticación**: los webhooks de `orchestrator.json` exigen un encabezado secreto (`headerAuth`). Sin él, n8n responde 403 y el flujo no se ejecuta.
+
+> **Por qué es obligatorio.** `/chat` consulta Supabase con `service_role`, que omite RLS. Sin autenticación, cualquiera que conozca el dominio podría preguntar por los datos del CRM.
+>
+> **No publiques el dominio del túnel.** Un dominio que ya estuvo en el historial de git se considera conocido: lo que protege es el secreto, no la dirección.
+
+### Activar la autenticación sin cortar el servicio
+
+1. En n8n, crea una credencial **Header Auth** llamada `Orbit Webhook Secret`: Name `X-Webhook-Secret`, Value un valor aleatorio largo (`openssl rand -hex 32`).
+2. Agrega ese mismo encabezado en todo lo que llame al webhook: la Edge Function `quick-processor` (como secreto de Supabase, nunca con prefijo `VITE_`) y el Database Webhook de la sección 3.
+3. Importa `orchestrator.json`, asigna la credencial en los dos nodos Webhook y activa el flujo.
+4. Comprueba que una llamada sin encabezado devuelve 403 y que calificar un lead desde la app sigue funcionando.
 
 ---
 
@@ -35,8 +46,8 @@ Para restaurar o replicar este disparador de datos directamente desde la interfa
    - **Events**: Marque exclusivamente la casilla **Insert**.
 3. **Configuración del Destino (HTTP Request)**:
    - **Method**: Defina el verbo `POST`.
-   - **URL**: Ingrese la ruta de producción exacta (`https://alfalfa-excusably-zestfully.ngrok-free.dev/webhook/lead-qualifier`).
+   - **URL**: Ingrese la ruta de producción exacta (`https://<tu-dominio>.ngrok-free.app/webhook/lead-qualifier`).
 4. **Cabeceras HTTP (Headers)**:
    - Asegúrese de incluir el header `Content-Type: application/json`.
-   - Incluya los parámetros de autenticación extra (`Authorization: Bearer <WEBHOOK_SECRET>`) si su workflow de n8n los valida explícitamente en el primer nodo.
+   - Agregue `X-Webhook-Secret` con el valor de la credencial de n8n (paso obligatorio, ver sección 2).
 5. **Despliegue**: Presione **Save webhook** para activar la transmisión en tiempo real hacia n8n.

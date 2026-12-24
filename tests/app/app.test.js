@@ -172,6 +172,12 @@ describe('administradora', () => {
     expect(document.querySelectorAll('.attention-item').length).toBeLessThan(all)
   })
 
+  it('un puntaje de IA igual a 0 se muestra como análisis, no como pendiente', async () => {
+    await go('/leads/20000000-0000-4000-8000-000000000004', 'Perfil del Prospecto')
+    expect(text('main')).toContain('Solo pidió una lista de precios.')
+    expect(text('main')).not.toContain('aún no está disponible')
+  })
+
   it('asigna una tarea a otra persona', async () => {
     await go('/tasks', 'Revisar metas')
     await click(byText('main button', 'Nueva Tarea'))
