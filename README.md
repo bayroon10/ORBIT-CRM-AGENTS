@@ -3,47 +3,62 @@
   
   <h1>Orbit CRM</h1>
   
-  <p><strong>AI-Powered CRM for Sales Teams</strong></p>
+  <p><strong>Sales CRM with AI agents for lead scoring and deal-risk review</strong></p>
   
   <p>
-    Built for scale, speed, and intelligence. Orbit CRM integrates Google's Gemini 2.0 Flash and n8n to automate lead qualification, calculate deal risks, generate weekly executive summaries, and empower sales teams with a real-time activity feed.
+    Personal full stack project. Orbit CRM manages leads, deals, companies and tasks, and uses n8n workflows with the Google Gemini API to score incoming leads, flag deals at risk, answer questions about CRM data and write a weekly summary.
   </p>
 
   <div>
     <img src="https://img.shields.io/badge/Vue-3-success" alt="Vue 3">
     <img src="https://img.shields.io/badge/Supabase-Realtime-green" alt="Supabase Realtime">
     <img src="https://img.shields.io/badge/n8n-1.72.0-red" alt="n8n">
-    <img src="https://img.shields.io/badge/AI-Gemini_2.0_Flash-blue" alt="Gemini">
-    <img src="https://img.shields.io/badge/Tunnel-ngrok_Static-blueviolet" alt="ngrok">
+    <img src="https://img.shields.io/badge/AI-Gemini_2.5_Flash-blue" alt="Gemini">
+    <img src="https://img.shields.io/badge/Docker-Compose-2496ED" alt="Docker">
     <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
   </div>
 </div>
 
 ---
 
-## 🌟 Key Features
+## 🌟 Features
 
-### 🤖 Autonomous AI Agent Suite (n8n + Gemini)
-Three production-grade AI Agents operate autonomously in the background, each with full observability via `automation_logs`:
+### 🤖 AI agents (n8n + Gemini)
+An **orchestrator** workflow receives three kinds of input and routes each one to a sub-workflow:
 
-- **Lead Qualifier Agent:** Scores every incoming webhook lead (0–100), categorizes as Hot/Warm/Cold, and suggests next actions using Chain-of-Thought reasoning. Includes input validation to protect Gemini API quota.
-- **Deal Risk Agent:** Runs nightly via cron, loops over every active deal using `SplitInBatches`, and applies a Chain-of-Thought prompt to assess stagnation, overdue tasks, and inactivity. Logs individual success/failure per deal iteration.
-- **Weekly Summary Agent:** Every Monday at 08:00, aggregates KPIs from Supabase (new leads, won deals, high-risk deals, critical tasks), generates a formatted executive report with Gemini, and publishes it to the Activity Feed.
+| Input | Sub-workflow | What it does |
+|-------|--------------|--------------|
+| `/crm-event` webhook (new lead) | **Lead Qualifier** | Scores the lead 0–100, labels it Hot/Warm/Cold and suggests a next action. |
+| `/crm-event` webhook (deal event) | **Deal Risk** | Reviews stagnation, overdue tasks and inactivity and writes a risk score. |
+| `/chat` webhook | Any of the five, chosen by Gemini | Gemini classifies the message intent; the orchestrator then runs **Query CRM**, **Create Lead** from chat, or one of the workflows above. |
+| Weekly schedule | **Weekly Summary** | Collects KPIs from Supabase and writes a summary to the activity feed. |
 
-### 🌐 Perpetual Webhook Tunnel (ngrok Static Domain)
-ngrok runs as a native Docker sibling service (`orbit_ngrok`), sharing an internal bridge network with n8n. The static free domain makes webhook URLs permanent — no reconfiguration needed across restarts.
+Each run is logged in the `automation_logs` table, and sub-workflows have error triggers.
 
-### ⚡ Real-Time Activity Feed
-Powered by Supabase `postgres_changes`, the Activity Center provides an instant, zero-polling timeline of all team interactions, deal changes, and AI insights. Hot leads (score ≥ 70) trigger toast notifications automatically.
+### ⚡ Real-time activity feed
+Built with Supabase `postgres_changes`: interactions, deal changes and AI results appear without polling. Leads with score ≥ 70 show a toast notification.
 
-### 🔐 Enterprise-Grade Security
-- **Strict RBAC:** Admin and Seller isolation at the database level using Supabase Row Level Security (RLS).
-- **Service Isolation:** AI prompts and sensitive mutations run inside the Dockerized n8n network using `service_role` keys — the frontend never touches backend secrets.
-- **Zero-Secret Commits:** `.env` and `.env.n8n` are git-ignored. ngrok authtoken lives exclusively in `.env.n8n`.
+### 🔐 Security
+- **Roles:** Admin and Seller access separated with Supabase Row Level Security (RLS).
+- **Secrets stay server-side:** AI calls and `service_role` mutations run inside n8n; the frontend only uses the anon key.
+- **No secrets in git:** `.env` and `.env.n8n` are ignored; `.env.example` files document the variables.
 
-### 🎨 Premium Dark Mode Design System
-- **Glassmorphism UI:** Custom dark mode design system with Tailwind CSS semantic color tokens.
-- **Fluid Animations:** GSAP 3 powers every transition — feed rows, metric counters, modal entrances.
+### 🌐 Webhook tunnel
+ngrok runs as a Docker service next to n8n with a free static domain, so webhook URLs don't change between restarts.
+
+### 🎨 UI
+Dark theme with Tailwind CSS tokens and GSAP animations.
+
+---
+
+## 👤 My role and what I learned
+
+I built this project on my own: data model and RLS policies in Supabase, the Vue 3 frontend, and the n8n workflows. Main things I learned:
+
+- Designing a database with row-level permissions per role.
+- Splitting one large automation into an orchestrator plus small sub-workflows that are easier to test and debug.
+- Writing prompts that return structured JSON and validating it before saving.
+- Keeping API keys out of the frontend and out of the repository.
 
 ---
 
@@ -54,11 +69,11 @@ High-level view of your pipeline, revenue metrics, and active opportunities.
 <img src="./img/1_dashboard.png" alt="Dashboard View">
 
 ### 2. Intelligent Lead Management
-Leads are scored autonomously by the Lead Qualifier Agent. AI badges show Hot/Warm/Cold priority in real time.
+Leads are scored by the Lead Qualifier workflow. AI badges show Hot/Warm/Cold priority in real time.
 <img src="./img/2_leads.png" alt="Leads View">
 
 ### 3. Deal Pipeline & Risk Assessment
-Full pipeline tracking with AI risk scores injected nightly by the Deal Risk Agent.
+Full pipeline tracking with AI risk scores written by the Deal Risk workflow.
 <img src="./img/3_deals.png" alt="Deals View">
 
 ### 4. Company & Account Tracking
@@ -70,7 +85,7 @@ Never miss a follow-up. Tasks are tied directly to leads and deals with priority
 <img src="./img/5_tasks.png" alt="Tasks View">
 
 ### 6. Automation Center
-Admin-only hub to monitor all three AI agents, check execution health, and review `automation_logs` entries.
+Admin-only hub to monitor the AI workflows, check execution health, and review `automation_logs` entries.
 <img src="./img/6_automations.png" alt="Automation Center View">
 
 ### 7. Settings & Configuration
@@ -88,8 +103,9 @@ Complete control over user profiles, webhook endpoints, and AI provider credenti
 | **Animations** | GSAP 3 |
 | **Backend / Database** | Supabase (PostgreSQL, Auth, Realtime) |
 | **Automation / Orchestration** | n8n 1.72.0 (Self-hosted Docker) |
-| **AI Models** | Google Gemini 2.0 Flash |
+| **AI Models** | Google Gemini 2.5 Flash |
 | **Tunnel** | ngrok Static Domain (Docker service) |
+| **CI** | GitHub Actions |
 
 ---
 
@@ -137,19 +153,16 @@ docker-compose up -d
 npm run dev
 ```
 
-### 5. Import AI agent workflows
+### 5. Import the n8n workflows
+Import the sub-workflows first and the orchestrator last:
 ```bash
-docker cp n8n/workflows/lead-qualifier.json orbit_n8n:/home/node/lq.json
-docker exec -u node orbit_n8n n8n import:workflow --input=/home/node/lq.json
-
-docker cp n8n/workflows/deal-risk.json orbit_n8n:/home/node/dr.json
-docker exec -u node orbit_n8n n8n import:workflow --input=/home/node/dr.json
-
-docker cp n8n/workflows/weekly-summary-agent-optimized.json orbit_n8n:/home/node/ws.json
-docker exec -u node orbit_n8n n8n import:workflow --input=/home/node/ws.json
+for f in sub_query_crm sub_create_lead sub_lead_qualifier sub_deal_risk sub_weekly_summary orchestrator; do
+  docker cp n8n/workflows/$f.json orbit_n8n:/home/node/$f.json
+  docker exec -u node orbit_n8n n8n import:workflow --input=/home/node/$f.json
+done
 ```
 
-Then open `http://localhost:5678`, configure the Supabase and Gemini credentials, and activate each workflow.
+Then open `http://localhost:5678`, configure the Supabase and Gemini credentials, check that the orchestrator points to the imported sub-workflows, and activate it.
 
 ---
 
