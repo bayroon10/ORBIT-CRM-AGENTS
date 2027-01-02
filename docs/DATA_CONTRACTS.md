@@ -127,7 +127,7 @@ Ninguna detectada. El schema local simplemente tiene menos columnas (versión an
 | `src/services/deals.service.js → updateDealStage()` | `stage` | UPDATE |
 | `src/services/leads.service.js → getLeadDeals()` | `id, title, value, stage, expected_close` | SELECT (desde contexto de lead) |
 | `src/services/sales.service.js → getWonDeals()` | `*` + joins `leads(full_name)`, `profiles(full_name)` | SELECT |
-| `src/services/dashboard.service.js → getDashboardMetrics()` | `value` (stage `ganado`); count en stages activos | SELECT (count + aggregate) |
+| `src/services/totals.service.js → getTotals()` | vista `crm_totals` (totales de `deals`, `leads` y `quotes`, con RLS) | SELECT |
 | `src/views/Deals.vue` | `id, title, value, stage, ai_risk_score, companies?.name, leads?.full_name, expected_close` | Display (Kanban) + CREATE form |
 | `src/views/DealDetail.vue` | `title, stage, value, probability, expected_close, ai_risk_score, ai_risk_factors, ai_analyzed_at, created_at, updated_at, leads?.full_name, companies?.name` | Display |
 | `src/views/LeadDetail.vue` | `title, value, stage, expected_close` | Display (lista de deals del lead) |

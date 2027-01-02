@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependencias actualizadas: Vite 5 a 8 y parches con avisos de seguridad.
 
 ### Fixed
+- Con más de 1.000 registros, los totales del dashboard y de Ventas salían menores a los reales: se sumaban en el navegador y Supabase entrega 1.000 filas por consulta. Ahora los calcula la base (migración pendiente de aplicar; va antes que el frontend).
 - "Ventas Cerradas" mostraba 0 en el dashboard después de la animación.
 - Las fechas de cierre se veían un día antes en Chile y las tareas vencidas de un negocio no se marcaban.
 - Editar una tarea borraba su descripción y su responsable.

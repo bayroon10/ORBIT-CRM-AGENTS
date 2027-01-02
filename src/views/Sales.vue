@@ -108,6 +108,9 @@
             </tr>
           </tbody>
         </table>
+        <p v-if="sales.length < totalSales" class="px-6 py-4 text-xs text-slate-400 border-t border-white/10">
+          Se muestran las {{ sales.length.toLocaleString('es-CL') }} más recientes de {{ totalSales.toLocaleString('es-CL') }}. Los totales de arriba las incluyen todas.
+        </p>
       </div>
     </BaseCard>
   </div>
@@ -116,6 +119,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { SalesService } from '../services/sales.service'
+import { TotalsService } from '../services/totals.service'
 import OrbitEmptyState from '../components/OrbitEmptyState.vue'
 import OrbitMetricCard from '../components/OrbitMetricCard.vue'
 import BaseCard from '../components/BaseCard.vue'
@@ -126,27 +130,17 @@ const sales = ref([])
 const loading = ref(true)
 const error = ref(null)
 
-const closedDealsCount = ref(0)
+const totals = ref({ deals_won: 0, deals_lost: 0, deals_won_value: 0 })
 
 const fetchSales = async () => {
   loading.value = true
   error.value = null
   try {
-    // 1. Obtener los ganados para la tabla
-    const { data, error: err } = await SalesService.getWonDeals()
-      
-    if (err) throw err
-    sales.value = data || []
-
-    // 2. Tasa de cierre = ganados / (ganados + perdidos)
-    const { count, error: countErr } = await SalesService.getClosedDealsCount()
-      
-    if (!countErr && count != null) {
-      closedDealsCount.value = count
-    } else {
-      closedDealsCount.value = sales.value.length // fallback
-    }
-
+    const [wonDeals, totalsResponse] = await Promise.all([SalesService.getWonDeals(), TotalsService.getTotals()])
+    if (wonDeals.error) throw wonDeals.error
+    if (totalsResponse.error) throw totalsResponse.error
+    sales.value = wonDeals.data || []
+    totals.value = totalsResponse.data
   } catch (err) {
     console.error('Error fetching sales:', err)
     error.value = 'Ocurrió un error al cargar las ventas cerradas.'
@@ -168,20 +162,15 @@ const getInitials = (name) => {
   return name.substring(0, 2).toUpperCase()
 }
 
-const totalSales = computed(() => sales.value.length)
+const totalSales = computed(() => totals.value.deals_won)
+const totalAmount = computed(() => totals.value.deals_won_value)
 
-const totalAmount = computed(() => {
-  return sales.value.reduce((acc, sale) => acc + (Number(sale.value) || 0), 0)
-})
+const averageTicket = computed(() =>
+  totalSales.value === 0 ? 0 : Math.round(totalAmount.value / totalSales.value))
 
-const averageTicket = computed(() => {
-  if (totalSales.value === 0) return 0
-  return Math.round(totalAmount.value / totalSales.value)
-})
-
+// Ganados / (ganados + perdidos). Los abiertos todavía no son ni éxito ni fracaso.
 const winRate = computed(() => {
-  if (closedDealsCount.value === 0) return 0
-  return Math.round((totalSales.value / closedDealsCount.value) * 100)
+  const closed = totalSales.value + totals.value.deals_lost
+  return closed === 0 ? 0 : Math.round((totalSales.value / closed) * 100)
 })
-
 </script>

@@ -90,6 +90,12 @@ Risk counts for half because part of it is already in the probability the sales 
 
 The risk agent measures how long a deal has been quiet by reading `updated_at`. If saving its own score moved that date, each analysis would make an abandoned deal look active. The trigger skips the columns that agents write.
 
+### Totals are added up in the database
+
+The dashboard used to download rows and add them up in the browser. Supabase returns at most 1,000 rows per query, with no error, so with 1,200 sales the total was too low and looked right. Dashboard and Sales now read one row from a [view](./supabase/migrations/20270102000000_crm_totals_view.sql).
+
+The view is declared with `security_invoker`. Without it, a Postgres view runs with its owner's permissions, and every sales rep would see the whole team's totals. A [test](./tests/db/totals.test.js) checks that they don't.
+
 ### Workflows are code, so they have tests
 
 The n8n files looked right, but the prompts were missing the `=` prefix that n8n needs to evaluate an expression. As written, Gemini would receive the text `{{ $json.full_name }}` instead of the lead's name, with no error anywhere. [`workflows.test.js`](./tests/unit/workflows.test.js) now reads the exported JSON and checks expressions, webhook authentication and prompts containing quotes and line breaks.
@@ -103,7 +109,7 @@ npm run test:db   # policies and triggers, on the real migrations
 
 | Suite | What it covers |
 |---|---|
-| `tests/db` | Role escalation, isolation between sales reps, quote numbering, triggers |
+| `tests/db` | Role escalation, isolation between sales reps, totals, quote numbering, triggers |
 | `tests/unit` | Forecast, dates in Chile's time zone, demo backend, n8n workflows |
 | `tests/app` | The full app in jsdom: sign in, open each main screen, create and edit records. Fails on any console error or Vue warning |
 
@@ -114,7 +120,7 @@ They do not cover visual layout, the live n8n and Gemini services, or Supabase's
 - One organization per installation. Some tables have a `tenant_id`, but [multi-tenancy](./docs/rfc/RFC-0002-multi-tenancy.md) is only designed.
 - The `quick-processor` Edge Function is deployed in Supabase and is not in this repository yet.
 - The chat agent reads with `service_role`, so it must stay limited to administrators.
-- The dashboard adds up rows in the browser. Past Supabase's default limit of 1,000 rows it needs a SQL view.
+- The pipeline board and the forecast read at most 1,000 deals, Supabase's default limit per query.
 
 ## Run it with your own Supabase
 

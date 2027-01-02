@@ -155,11 +155,14 @@ function buildOrder(catalog, table, alias, search) {
   }).join(', ')
 }
 
-const buildPage = (search) =>
-  ['limit', 'offset']
-    .filter((key) => search.has(key))
-    .map((key) => `${key.toUpperCase()} ${Number.parseInt(search.get(key), 10) || 0}`)
-    .join(' ')
+/** Tope de filas por lectura que trae Supabase. Sin él, el demo escondería totales cortados. */
+export const MAX_ROWS = 1000
+
+const buildPage = (search, maxRows) => {
+  const number = (key) => Number.parseInt(search.get(key), 10) || 0
+  const limit = Math.min(search.has('limit') ? number('limit') : Infinity, maxRows)
+  return `${limit === Infinity ? '' : `LIMIT ${limit}`} OFFSET ${number('offset')}`
+}
 
 function assertColumns(catalog, table, rows) {
   const known = catalog.tables.get(table)
@@ -236,7 +239,7 @@ export async function handleRest(tx, catalog, { method, table, search, headers, 
   const { rows: [{ data }] } = await tx.query(
     `${cte} SELECT coalesce(json_agg(row_to_json(r)), '[]'::json) AS data FROM (
        SELECT ${columns} FROM ${source} t0 ${readWhere}
-       ${buildOrder(catalog, table, 't0', search)} ${buildPage(search)}
+       ${buildOrder(catalog, table, 't0', search)} ${buildPage(search, mutation ? Infinity : MAX_ROWS)}
      ) r`, params)
 
   if ((headers.get('accept') || '').includes('vnd.pgrst.object+json')) {
