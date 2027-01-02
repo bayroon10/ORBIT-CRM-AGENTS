@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { callEdgeFunction, supabase } from '../lib/supabase'
 
 export const LeadsService = {
   /**
@@ -37,7 +37,7 @@ export const LeadsService = {
   async getLeadById(id) {
     return supabase
       .from('leads')
-      .select('id, full_name, email, phone, status, source, created_at, company_id, ai_score, ai_category, ai_summary, ai_next_step, ai_analyzed_at, companies!company_id(name)')
+      .select('id, full_name, email, phone, status, source, notes, created_at, company_id, ai_score, ai_category, ai_summary, ai_next_step, ai_analyzed_at, companies!company_id(name)')
       .eq('id', id)
       .single()
   },
@@ -68,6 +68,14 @@ export const LeadsService = {
   },
 
   /**
+   * Pide la calificación con IA. Pasa por una Edge Function para que el secreto del
+   * webhook se inyecte en el servidor y nunca viaje en el bundle del cliente.
+   */
+  async qualifyLead(leadId) {
+    return callEdgeFunction('quick-processor', { lead_id: leadId })
+  },
+
+  /**
    * Obtiene los negocios (deals) asociados a un lead.
    */
   async getLeadDeals(leadId) {
@@ -79,6 +87,13 @@ export const LeadsService = {
   },
 
   /**
+   * Actualiza los datos de un lead.
+   */
+  async updateLead(id, payload) {
+    return supabase.from('leads').update(payload).eq('id', id).select('id').single()
+  },
+
+  /**
    * Elimina un lead por su ID.
    */
   async deleteLead(id) {
@@ -86,5 +101,7 @@ export const LeadsService = {
       .from('leads')
       .delete()
       .eq('id', id)
+      .select('id')
+      .single()
   }
 }

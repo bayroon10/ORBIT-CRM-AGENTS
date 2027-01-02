@@ -179,6 +179,7 @@ import OrbitModal from '../components/OrbitModal.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
+import { formatCurrency, formatDate } from '../utils/format'
 
 const router = useRouter()
 const quotes = ref([])
@@ -253,27 +254,13 @@ const filteredQuotes = computed(() => {
   )
 })
 
-const formatCurrency = (value) => {
-  if (value == null) return '—'
-  return '$' + new Intl.NumberFormat('es-CL').format(value)
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return '—'
-  const date = new Date(dateString)
-  // Fix timezone shift
-  date.setMinutes(date.getMinutes() + date.getTimezoneOffset())
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium'
-  }).format(date)
-}
-
 const getStatusVariant = (status) => {
   const map = {
     'draft': 'default',
     'sent': 'primary',
     'accepted': 'success',
-    'rejected': 'danger'
+    'rejected': 'danger',
+    'expired': 'warning'
   }
   return map[status] || 'default'
 }
@@ -283,7 +270,8 @@ const translateStatus = (status) => {
     'draft': 'Borrador',
     'sent': 'Enviada',
     'accepted': 'Aceptada',
-    'rejected': 'Rechazada'
+    'rejected': 'Rechazada',
+    'expired': 'Vencida'
   }
   return map[status] || status
 }

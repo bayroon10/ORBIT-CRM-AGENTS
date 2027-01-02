@@ -153,6 +153,7 @@
               <option value="sent">Enviada</option>
               <option value="accepted">Aceptada</option>
               <option value="rejected">Rechazada</option>
+              <option value="expired">Vencida</option>
             </select>
           </div>
 
@@ -202,6 +203,7 @@ import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
 import OrbitModal from '../components/OrbitModal.vue'
+import { formatCurrency, formatDate, isPastDue } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -313,33 +315,13 @@ const deleteQuote = async () => {
   }
 }
 
-const formatDate = (dateString) => {
-  if (!dateString) return '—'
-  const date = new Date(dateString)
-  date.setMinutes(date.getMinutes() + date.getTimezoneOffset())
-  return new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium' }).format(date)
-}
-
-const formatCurrency = (value) => {
-  if (value == null) return '—'
-  return '$' + new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(value)
-}
-
-const isPastDue = (dateString) => {
-  if (!dateString) return false
-  const closeDate = new Date(dateString + 'T00:00:00')
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return closeDate < today
-}
-
 const getStatusVariant = (status) => {
-  const map = { 'draft': 'default', 'sent': 'primary', 'accepted': 'success', 'rejected': 'danger' }
+  const map = { 'draft': 'default', 'sent': 'primary', 'accepted': 'success', 'rejected': 'danger', 'expired': 'warning' }
   return map[status] || 'default'
 }
 
 const translateStatus = (status) => {
-  const map = { 'draft': 'Borrador', 'sent': 'Enviada', 'accepted': 'Aceptada', 'rejected': 'Rechazada' }
+  const map = { 'draft': 'Borrador', 'sent': 'Enviada', 'accepted': 'Aceptada', 'rejected': 'Rechazada', 'expired': 'Vencida' }
   return map[status] || status
 }
 

@@ -8,7 +8,8 @@
 > Los archivos en `database/schema/` son **backup estático y están desactualizados** — no confiar.
 >
 > Última verificación: **2026-07-31** (revisión manual de services + views)
-> Última actualización: **2026-07-31** — migration 003 aplicada, HALLAZGO-01 y HALLAZGO-02 resueltos.
+> Última actualización: **2026-12-24** — HALLAZGO-06 resuelto; `updated_at` de `deals` lo mantiene un trigger (migración `20261224000000`, pendiente de aplicar) y `probability` se edita desde el formulario.
+> Anterior: **2026-07-31** — migration 003 aplicada, HALLAZGO-01 y HALLAZGO-02 resueltos.
 
 ---
 
@@ -126,7 +127,7 @@ Ninguna detectada. El schema local simplemente tiene menos columnas (versión an
 | `src/services/deals.service.js → updateDealStage()` | `stage` | UPDATE |
 | `src/services/leads.service.js → getLeadDeals()` | `id, title, value, stage, expected_close` | SELECT (desde contexto de lead) |
 | `src/services/sales.service.js → getWonDeals()` | `*` + joins `leads(full_name)`, `profiles(full_name)` | SELECT |
-| `src/services/dashboard.service.js → getDashboardMetrics()` | `value` (stage `ganado`); count en stages activos | SELECT (count + aggregate) |
+| `src/services/totals.service.js → getTotals()` | vista `crm_totals` (totales de `deals`, `leads` y `quotes`, con RLS) | SELECT |
 | `src/views/Deals.vue` | `id, title, value, stage, ai_risk_score, companies?.name, leads?.full_name, expected_close` | Display (Kanban) + CREATE form |
 | `src/views/DealDetail.vue` | `title, stage, value, probability, expected_close, ai_risk_score, ai_risk_factors, ai_analyzed_at, created_at, updated_at, leads?.full_name, companies?.name` | Display |
 | `src/views/LeadDetail.vue` | `title, value, stage, expected_close` | Display (lista de deals del lead) |
@@ -231,7 +232,7 @@ La columna real es `full_name`. Si este workflow se reimporta y activa, todos lo
 **Problema:** `LeadDetail.vue` no incluye `notes` en las columnas que consume ni lo despliega en ningún lugar de la UI. El dato se pierde visualmente aunque esté persistido en la base de datos.  
 **Archivo afectado:** `src/views/LeadDetail.vue`  
 **Fix sugerido:** Agregar una sección "Notas" en el detalle del lead, mostrando el valor de `notes` si existe (o un estado vacío tipo "Sin notas" si es `null`).  
-**Estado:** Pendiente, sin arreglar.
+**Estado:** ✅ Resuelto (2026-12-24): `getLeadById()` trae `notes` y `LeadDetail.vue` la muestra.
 
 ---
 

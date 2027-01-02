@@ -45,7 +45,8 @@
       <OrbitMetricCard
         class="metric-card"
         title="Ventas Cerradas"
-        :value="loading ? '—' : formatCurrency(stats.ventasCerradas)"
+        :value="loading ? '—' : stats.ventasCerradas"
+        :format="formatCurrency"
         icon="chart"
       />
     </div>
@@ -66,7 +67,9 @@
           <div>
             <div class="flex items-center gap-2">
               <h2 class="text-base font-bold text-slate-50 tracking-tight">Sales Intelligence Agent</h2>
-              <BaseBadge variant="success" :dot="true">Activo</BaseBadge>
+              <BaseBadge v-if="qualifierAgent" :variant="qualifierAgent.is_active ? 'success' : 'muted'" :dot="true">
+                {{ qualifierAgent.is_active ? 'Activo' : 'Inactivo' }}
+              </BaseBadge>
             </div>
             <p class="text-xs text-slate-400 mt-0.5">Análisis automático de leads vía Gemini AI</p>
           </div>
@@ -203,7 +206,7 @@
     </BaseCard>
 
     <!-- ── Panel de Gestión de Agentes IA (Solo Admins) ── -->
-    <AgentStatusPanel v-if="isAdmin" />
+    <AgentStatusPanel v-if="isAdmin && !loading && !error" :agents="agents" />
 
     <!-- ── Sección inferior: Actividad + Pipeline ── -->
     <div class="dashboard-bottom grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -233,7 +236,7 @@
                 <p class="text-sm font-medium text-slate-50" :class="{'truncate': !act.type?.includes('resumen') && !act.type?.includes('ai'), 'line-clamp-2 text-indigo-100': act.type?.includes('resumen') || act.type?.includes('ai')}">{{ act.description }}</p>
                 <p v-if="act.leads?.full_name" class="text-xs text-slate-400">{{ act.leads.full_name }}</p>
               </div>
-              <span class="text-xs text-slate-500 whitespace-nowrap ml-auto">{{ formatDate(act.created_at) }}</span>
+              <span class="text-xs text-slate-500 whitespace-nowrap ml-auto">{{ formatDateTime(act.created_at, { dateStyle: 'short' }) }}</span>
             </li>
           </ul>
 
@@ -283,7 +286,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { gsap } from 'gsap'
 import { DashboardService } from '../services/dashboard.service'
 import { isAdmin as checkIsAdmin } from '../constants/roles'
@@ -292,6 +295,7 @@ import OrbitEmptyState from '../components/OrbitEmptyState.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import AgentStatusPanel from '../components/AgentStatusPanel.vue'
+import { formatCurrency, formatDateTime } from '../utils/format'
 
 const loading = ref(true)
 const error = ref(null)
@@ -316,6 +320,8 @@ const agentStats = ref({
 
 const topAiLeads = ref([])
 const activities = ref([])
+const agents = ref([])
+const qualifierAgent = computed(() => agents.value.find((agent) => /lead qualifier/i.test(agent.name)))
 
 const animateDashboard = () => {
   nextTick(() => {
@@ -339,45 +345,9 @@ const animateDashboard = () => {
   })
 }
 
-const animateCounter = (element, target) => {
-  const obj = { val: 0 }
-  gsap.to(obj, {
-    val: target,
-    duration: 1.2,
-    ease: 'power2.out',
-    onUpdate: () => {
-      if (element) element.textContent = Math.round(obj.val).toLocaleString('es-CL')
-    }
-  })
-}
-
-watch(loading, (newVal) => {
-  if (!newVal) {
-    animateDashboard()
-    nextTick(() => {
-      const counterEls = document.querySelectorAll('.metric-counter')
-      counterEls.forEach(el => {
-        const target = parseInt(el.dataset.target || '0')
-        if (!isNaN(target)) animateCounter(el, target)
-      })
-    })
-  }
+watch(loading, (isLoading) => {
+  if (!isLoading) animateDashboard()
 })
-
-const formatCurrency = (value) => {
-  return '$' + new Intl.NumberFormat('es-CL', {
-    maximumFractionDigits: 0
-  }).format(value)
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'short',
-    timeStyle: 'short'
-  }).format(date)
-}
 
 const fetchDashboardData = async () => {
   loading.value = true
@@ -393,6 +363,7 @@ const fetchDashboardData = async () => {
     agentStats.value = data.agentStats
     topAiLeads.value = data.topAiLeads
     activities.value = data.activities
+    agents.value = data.agents
 
   } catch (err) {
     console.error('Error al cargar datos del Dashboard:', err)

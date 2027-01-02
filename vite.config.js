@@ -8,5 +8,10 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
+  },
+  // PGlite (solo modo demo) carga su .wasm relativo a su propio archivo: si Vite lo
+  // preempaqueta en desarrollo, la ruta deja de existir.
+  optimizeDeps: {
+    exclude: ['@electric-sql/pglite']
   }
 })

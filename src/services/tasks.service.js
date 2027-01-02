@@ -13,6 +13,8 @@ export const TasksService = {
         lead_id,
         deal_id,
         priority,
+        description,
+        assigned_to,
         leads(full_name),
         deals(title)
       `)
@@ -45,14 +47,14 @@ export const TasksService = {
   },
 
   async updateTask(id, payload) {
-    return await supabase.from('tasks').update(payload).eq('id', id)
+    return await supabase.from('tasks').update(payload).eq('id', id).select('id').single()
   },
 
   async updateTaskStatus(id, newStatus) {
-    return await supabase.from('tasks').update({ status: newStatus }).eq('id', id)
+    return await supabase.from('tasks').update({ status: newStatus }).eq('id', id).select('id').single()
   },
 
   async deleteTask(id) {
-    return await supabase.from('tasks').delete().eq('id', id)
+    return await supabase.from('tasks').delete().eq('id', id).select('id').single()
   }
 }

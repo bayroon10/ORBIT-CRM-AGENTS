@@ -33,7 +33,7 @@
         <button 
           @click="activeTab = 'General'"
           class="flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all"
-          :class="activeTab === 'General' ? 'bg-primary-500/20 text-primary-300 border border-primary-500/30' : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-50 border border-transparent'"
+          :class="activeTab === 'General' ? 'bg-primary/20 text-primary-300 border border-primary/30' : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-50 border border-transparent'"
         >
           <div class="flex items-center gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
@@ -67,20 +67,6 @@
           <span class="text-[10px] bg-slate-900/50 border border-white/10 px-2 py-0.5 rounded-full font-bold uppercase text-slate-500">Pronto</span>
         </div>
 
-        <!-- Plan Info Card -->
-        <div class="mt-6 p-5 rounded-2xl bg-slate-800/50 border border-white/10 relative overflow-hidden">
-          <div class="absolute -right-4 -top-4 w-16 h-16 bg-primary/20 rounded-full blur-xl pointer-events-none"></div>
-          <div class="flex items-center gap-2 mb-2 relative z-10">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary-300"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            <span class="text-xs font-bold text-primary-300 uppercase tracking-wide">Plan Profesional</span>
-          </div>
-          <p class="text-xs text-slate-400 leading-relaxed mb-4 relative z-10">
-            Tienes acceso a todas las funcionalidades avanzadas. El próximo ciclo de facturación es el 15 de Noviembre.
-          </p>
-          <button class="w-full py-1.5 text-xs font-medium text-primary-300 hover:bg-primary/10 rounded-lg transition-colors border border-primary/20 relative z-10">
-            Gestionar Plan
-          </button>
-        </div>
       </aside>
 
       <!-- Panel de Contenido -->
@@ -254,6 +240,8 @@ const saveSettings = async () => {
         .from('workspace_settings')
         .update(payload)
         .eq('id', settingsId.value)
+        .select('id')
+        .single()
       dbError = err
     } else {
       // Si por alguna razon no habia ID, esto fallaria por politicas, pero en RLS admin no puede insertar.

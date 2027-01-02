@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { AuthService } from './auth.service'
+import { AutomationsService } from './automations.service'
+import { TotalsService } from './totals.service'
 
 export const DashboardService = {
   /**
@@ -14,71 +16,42 @@ export const DashboardService = {
    * Obtiene todas las métricas del dashboard de forma concurrente para maximizar el rendimiento.
    */
   async getDashboardMetrics() {
-    const [
-      leadsResponse,
-      activeDealsResponse,
-      sentQuotesResponse,
-      closedSalesResponse,
-      aiLeadsResponse,
-      activitiesResponse
-    ] = await Promise.all([
-      supabase.from('leads').select('*', { count: 'exact', head: true }).eq('status', 'nuevo'),
-      supabase.from('deals').select('*', { count: 'exact', head: true }).in('stage', ['prospecto', 'cotizado', 'negociando']),
-      supabase.from('quotes').select('*', { count: 'exact', head: true }).eq('status', 'sent'),
-      supabase.from('deals').select('value').eq('stage', 'ganado'),
-      supabase.from('leads').select('id, full_name, ai_score, ai_category'),
+    const responses = await Promise.all([
+      TotalsService.getTotals(),
+      supabase.from('leads')
+        .select('id, full_name, ai_score, ai_category')
+        .not('ai_score', 'is', null)
+        .order('ai_score', { ascending: false })
+        .limit(3),
       supabase.from('activities')
         .select('id, type, description, created_at, leads(full_name)')
         .order('created_at', { ascending: false })
-        .limit(5)
+        .limit(5),
+      AutomationsService.getAutomations()
     ])
-
-    // Verificación de errores en paralelo
-    if (leadsResponse.error) throw leadsResponse.error
-    if (activeDealsResponse.error) throw activeDealsResponse.error
-    if (sentQuotesResponse.error) throw sentQuotesResponse.error
-    if (closedSalesResponse.error) throw closedSalesResponse.error
-    if (aiLeadsResponse.error) throw aiLeadsResponse.error
-    if (activitiesResponse.error) throw activitiesResponse.error
-
-    const totalVentas = closedSalesResponse.data?.reduce((sum, item) => sum + Number(item.value || 0), 0) || 0
-
-    let agentStats = {
-      total: 0, analyzed: 0, pending: 0, avgScore: 0, hot: 0, warm: 0, cold: 0
-    }
-    let topAiLeads = []
-
-    if (aiLeadsResponse.data) {
-      const analyzedLeads = aiLeadsResponse.data.filter(l => l.ai_score !== null)
-      const pendingLeads = aiLeadsResponse.data.filter(l => l.ai_score === null)
-      const totalScore = analyzedLeads.reduce((sum, l) => sum + l.ai_score, 0)
-      const avgScore = analyzedLeads.length > 0 ? Math.round(totalScore / analyzedLeads.length) : 0
-
-      agentStats = {
-        total: aiLeadsResponse.data.length,
-        analyzed: analyzedLeads.length,
-        pending: pendingLeads.length,
-        avgScore: avgScore,
-        hot: analyzedLeads.filter(l => l.ai_category === 'Hot').length,
-        warm: analyzedLeads.filter(l => l.ai_category === 'Warm').length,
-        cold: analyzedLeads.filter(l => l.ai_category === 'Cold').length
-      }
-
-      topAiLeads = analyzedLeads
-        .sort((a, b) => b.ai_score - a.ai_score)
-        .slice(0, 3)
-    }
+    const failed = responses.find(({ error }) => error)
+    if (failed) throw failed.error
+    const [totals, topAiLeads, activities, agents] = responses.map(({ data }) => data)
 
     return {
       stats: {
-        nuevosLeads: leadsResponse.count || 0,
-        negociosActivos: activeDealsResponse.count || 0,
-        cotizacionesEnviadas: sentQuotesResponse.count || 0,
-        ventasCerradas: totalVentas
+        nuevosLeads: totals.leads_new,
+        negociosActivos: totals.deals_open,
+        cotizacionesEnviadas: totals.quotes_sent,
+        ventasCerradas: totals.deals_won_value
       },
-      agentStats,
+      agentStats: {
+        total: totals.leads_total,
+        analyzed: totals.leads_analyzed,
+        pending: totals.leads_total - totals.leads_analyzed,
+        avgScore: totals.leads_avg_score,
+        hot: totals.leads_hot,
+        warm: totals.leads_warm,
+        cold: totals.leads_cold
+      },
       topAiLeads,
-      activities: activitiesResponse.data || []
+      activities,
+      agents
     }
   }
 }

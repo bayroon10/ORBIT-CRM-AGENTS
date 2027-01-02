@@ -27,7 +27,8 @@
       <router-link
         to="/"
         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-150 text-slate-400 hover:text-white hover:bg-slate-800/50"
-        active-class="text-white bg-white/5 font-medium"
+        active-class=""
+        exact-active-class="text-white bg-white/5 font-medium"
       >
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="7" height="7"></rect>
@@ -60,6 +61,19 @@
           <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
         <span>Negocios</span>
+      </router-link>
+
+      <router-link
+        to="/forecast"
+        class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-150 text-slate-400 hover:text-white hover:bg-slate-800/50"
+        active-class="text-white bg-white/5 font-medium"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="14" y2="12"></line>
+          <line x1="4" y1="18" x2="9" y2="18"></line>
+        </svg>
+        <span>Pronóstico</span>
       </router-link>
 
       <router-link

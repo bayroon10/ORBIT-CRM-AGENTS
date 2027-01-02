@@ -42,14 +42,19 @@ const routeNames = {
   LeadDetail:   'Detalle de Prospecto',
   Deals:        'Negocios',
   DealDetail:   'Detalle de Negocio',
+  Forecast:     'Pronóstico',
   Companies:    'Empresas',
+  CompanyDetail:'Detalle de Empresa',
   Tasks:        'Tareas',
   Activity:     'Actividad',
   Quotes:       'Cotizaciones',
-  QuoteForm:    'Nueva Cotización',
   Sales:        'Ventas',
   Settings:     'Configuración',
   SettingsUsers:'Usuarios',
+  ProviderSettings: 'Integraciones',
+  AutomationCenter: 'Automatizaciones',
+  WhatsAppInbox:'WhatsApp',
+  QuoteDetail:  'Detalle de Cotización',
 }
 
 const currentRouteName = computed(() => routeNames[route.name] || route.name || '')

@@ -29,11 +29,11 @@ export const QuotesService = {
   },
 
   async updateQuote(id, payload) {
-    return await supabase.from('quotes').update(payload).eq('id', id)
+    return await supabase.from('quotes').update(payload).eq('id', id).select('id').single()
   },
 
   async deleteQuote(id) {
-    return await supabase.from('quotes').delete().eq('id', id)
+    return await supabase.from('quotes').delete().eq('id', id).select('id').single()
   },
 
   async getUserRole() {

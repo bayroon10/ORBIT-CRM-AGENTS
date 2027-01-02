@@ -11,6 +11,12 @@ import { supabase } from '../lib/supabase'
  *   'admin', 'superadmin', 'owner', 'seller', 'support'
  */
 export const AuthService = {
+  /** Usuario de la sesión guardada, sin ir a la red. Para autorizar manda RLS, no esto. */
+  async getCurrentUser() {
+    const { data: { session } } = await supabase.auth.getSession()
+    return session?.user ?? null
+  },
+
   /**
    * Obtiene el rol del usuario autenticado desde profiles.role.
    * Devuelve 'seller' como valor seguro por defecto.

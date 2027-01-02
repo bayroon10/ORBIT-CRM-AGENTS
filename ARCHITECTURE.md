@@ -36,12 +36,32 @@ The `service_role` key bypasses Row Level Security (RLS) entirely. It is never e
 ## AI Lead Scoring Pipeline
 
 1. **Trigger:** User clicks "Re-analizar" in `LeadDetailView`.
-2. **Request:** Frontend sends a POST request to the n8n webhook with an `Authorization` header.
+2. **Request:** Frontend invokes the `quick-processor` Edge Function with the user's session; the function adds the webhook secret and calls n8n. The secret never reaches the browser.
 3. **Data Retrieval:** n8n retrieves the lead's data from Supabase (bypassing RLS via `service_role`).
 4. **AI Processing:** n8n constructs a prompt and calls the Gemini 2.5 Flash API.
 5. **Data Update:** n8n updates the `leads` table with the results (`ai_score`, `ai_category`, `ai_summary`, `ai_next_step`, `ai_analyzed_at`).
 6. **Audit Trail:** n8n writes an execution log to the `automation_logs` table.
 7. **Frontend Update:** Frontend UI reads the updated lead record via a standard SELECT query.
+
+New leads take the same path without a click. Because the score arrives after the row exists, the UI listens for `UPDATE` events, not only `INSERT`.
+
+## Demo Mode
+
+`npm run demo` swaps the transport of `supabase-js` and nothing else:
+
+```text
+  Views and services (unchanged)
+       │
+  supabase-js (unchanged)
+       │ fetch                    │ WebSocket
+       ▼                          ▼
+  src/demo/server.js         src/demo/realtime.js
+  Auth + REST → SQL          NOTIFY → postgres_changes
+       └──────────► PGlite ◄──────┘
+          supabase/migrations/*.sql + seed.sql
+```
+
+Each request runs in a transaction with `SET LOCAL ROLE` and the JWT claims, as PostgREST does, so RLS applies. `tests/db` and `tests/app` use the same pieces.
 
 ## Design System
 
@@ -54,15 +74,16 @@ The `service_role` key bypasses Row Level Security (RLS) entirely. It is never e
 ## n8n Workflows
 
 - **Lead Qualifier**: Triggered via a webhook. It fetches lead data, evaluates the quality using Gemini 2.5 Flash, assigns an AI score, and logs the execution.
-- **Follow-up Agent**: Runs on a schedule to assess deal risk. Analyzes the activity timeline and alerts assigned sellers if action is required.
+- **Deal Risk** (`sub_deal_risk`): Reads a deal with its tasks and activities, and stores a risk score with its main factor.
+- **Weekly Summary** (`sub_weekly_summary`): Aggregates the week and publishes a report to the activity feed.
+- **Orchestrator**: Routes chat messages and CRM events to the sub-workflows. Its webhooks require a secret header.
 
 ## Database Migrations
 
 To ensure the database schema evolves in a controlled and versioned manner, we use a migration system.
 
-- **Location**: `database/migrations/`
-- **Structure**: Each migration is a `.sql` file named with a sequential number and a descriptive title (e.g., `001_add_get_masked_credential.sql`).
-- **Application**: Migrations are applied manually via the Supabase SQL Editor.
-- **Documentation**: A `README.md` inside the `migrations` folder provides detailed instructions and best practices.
+- **Location**: `supabase/migrations/`, named with a timestamp. `database/migrations/` holds two older manual files, kept as history.
+- **Before applying**: `npm run test:db` runs every migration from scratch and checks policies and triggers.
+- **Application**: `supabase db push`, after a backup.
 
 This approach provides a clear audit trail of schema changes and ensures consistency across development and potential future production environments.

@@ -48,7 +48,7 @@
 
         <!-- Column -->
         <div
-          v-for="(column, colIndex) in kanbanColumns"
+          v-for="(column, colIndex) in DEAL_STAGES"
           :key="column.id"
           v-slide-up="{ delay: colIndex * 0.08, y: 40, duration: 0.5, ease: 'power3.out' }"
           class="kanban-column w-72 flex flex-col h-[calc(100vh-210px)] bg-slate-900/40 backdrop-blur-md rounded-xl border border-white/10 shrink-0 overflow-hidden"
@@ -108,7 +108,7 @@
               <div v-if="deal.expected_close" class="mt-3 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-500">
                 <span>Cierre esp.</span>
                 <span :class="{'text-danger font-medium': isPastDue(deal.expected_close)}">
-                  {{ formatDate(deal.expected_close) }}
+                  {{ formatDate(deal.expected_close, { dateStyle: 'short' }) }}
                 </span>
               </div>
             </div>
@@ -140,84 +140,20 @@
     </div>
 
     <!-- ── Modal Nuevo Negocio ── -->
-    <OrbitModal v-model="showModal" title="Nuevo Negocio">
-      <form @submit.prevent="submitDeal" class="space-y-4">
-
-        <div v-if="formError" class="bg-danger-bg text-danger p-3 rounded-lg text-sm flex items-start gap-2 border border-danger/20">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-          <span>{{ formError }}</span>
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Nombre del negocio *</label>
-          <input
-            v-model="form.title"
-            type="text"
-            required
-            placeholder="Nombre del negocio"
-            class="w-full border border-white/20 rounded-lg px-3 py-2 text-sm bg-slate-900/50 text-slate-50 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-          />
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Valor</label>
-          <div class="relative">
-            <span class="absolute left-3 top-2 text-slate-500 font-medium">$</span>
-            <input
-              v-model="form.value"
-              type="number"
-              min="0"
-              placeholder="0"
-              class="w-full pl-7 pr-3 py-2 border border-white/20 rounded-lg text-sm bg-slate-900/50 text-slate-50 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Etapa</label>
-          <select
-            v-model="form.stage"
-            class="w-full border border-white/20 rounded-lg px-3 py-2 text-sm bg-slate-900/50 text-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-          >
-            <option value="prospecto">Prospecto</option>
-            <option value="cotizado">Cotizado</option>
-            <option value="negociando">Negociando</option>
-            <option value="ganado">Ganado</option>
-            <option value="perdido">Perdido</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-slate-50 mb-1">Cierre esperado</label>
-          <input
-            v-model="form.expected_close"
-            type="date"
-            class="w-full border border-white/20 rounded-lg px-3 py-2 text-sm bg-slate-900/50 text-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-          />
-        </div>
-      </form>
-
-      <template #footer>
-        <div class="flex justify-end gap-3">
-          <BaseButton variant="secondary" @click="showModal = false">Cancelar</BaseButton>
-          <BaseButton :loading="formLoading" @click="submitDeal">
-            {{ formLoading ? 'Guardando...' : 'Guardar' }}
-          </BaseButton>
-        </div>
-      </template>
-    </OrbitModal>
+    <DealFormModal v-model="showModal" @saved="fetchDeals" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { DealsService } from '../services/deals.service'
+import { DEAL_STAGES } from '../constants/deals'
 import OrbitEmptyState from '../components/OrbitEmptyState.vue'
-import OrbitModal from '../components/OrbitModal.vue'
-import BaseCard from '../components/BaseCard.vue'
+import DealFormModal from '../components/DealFormModal.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
+import { formatCurrency, formatDate, isPastDue } from '../utils/format'
 
 const router = useRouter()
 const deals = ref([])
@@ -225,73 +161,7 @@ const loading = ref(true)
 const error = ref(null)
 const searchQuery = ref('')
 
-// Modal & Form State
 const showModal = ref(false)
-const formLoading = ref(false)
-const formError = ref(null)
-
-const form = reactive({
-  title: '',
-  value: 0,
-  stage: 'prospecto',
-  expected_close: ''
-})
-
-const resetForm = () => {
-  form.title = ''
-  form.value = 0
-  form.stage = 'prospecto'
-  form.expected_close = ''
-  formError.value = null
-}
-
-watch(showModal, (newVal) => {
-  if (!newVal) resetForm()
-})
-
-const submitDeal = async () => {
-  if (!form.title.trim()) {
-    formError.value = 'El título es obligatorio.'
-    return
-  }
-
-  formLoading.value = true
-  formError.value = null
-
-  try {
-    const payload = {
-      title: form.title.trim(),
-      value: Number(form.value) || 0,
-      stage: form.stage
-    }
-
-    if (form.expected_close) {
-      payload.expected_close = form.expected_close
-    }
-
-    const { error: insertError } = await DealsService.createDeal(payload)
-
-    if (insertError) throw insertError
-
-    showModal.value = false
-    resetForm()
-    await fetchDeals()
-  } catch (err) {
-    console.error('Error al crear negocio:', err)
-    formError.value = err.message
-  } finally {
-    formLoading.value = false
-  }
-}
-
-// Definición de las columnas del Kanban
-const kanbanColumns = [
-  { id: 'prospecto',  title: 'Prospecto' },
-  { id: 'cotizado',   title: 'Cotizado' },
-  { id: 'negociando', title: 'Negociando' },
-  { id: 'ganado',     title: 'Ganado' },
-  { id: 'perdido',    title: 'Perdido' },
-]
 
 const filteredDeals = computed(() => {
   if (!searchQuery.value) return deals.value
@@ -317,35 +187,17 @@ const onDrop = async (event, newStage) => {
   if (!deal || deal.stage === newStage) return
 
   const previousStage = deal.stage
+  error.value = null
   deal.stage = newStage
 
   try {
-    const { error: updateError } = await DealsService.updateDealStage(dealId, newStage)
+    const { error: updateError } = await DealsService.updateDealStage(dealId, newStage, previousStage)
     if (updateError) throw updateError
   } catch (err) {
     console.error('Error al actualizar la etapa del negocio:', err)
     deal.stage = previousStage
     error.value = 'Ocurrió un error al actualizar la etapa del negocio.'
   }
-}
-
-const formatCurrency = (value) => {
-  if (!value && value !== 0) return '—'
-  return '$' + new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(value)
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString + 'T00:00:00')
-  return new Intl.DateTimeFormat('es-CL', { dateStyle: 'short' }).format(date)
-}
-
-const isPastDue = (dateString) => {
-  if (!dateString) return false
-  const closeDate = new Date(dateString + 'T00:00:00')
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return closeDate < today
 }
 
 // Mapea risk score a variante de BaseBadge
@@ -371,8 +223,6 @@ const fetchDeals = async () => {
     loading.value = false
   }
 }
-
-
 
 onMounted(() => {
   fetchDeals()

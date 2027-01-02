@@ -19,11 +19,8 @@
     </div>
 
     <!-- Valor principal -->
-    <div
-      class="metric-counter animate-countUp text-3xl font-bold tracking-tight text-slate-50 mb-1"
-      :data-target="typeof value === 'number' ? value : 0"
-    >
-      {{ value }}
+    <div class="animate-countUp text-3xl font-bold tracking-tight text-slate-50 mb-1">
+      {{ displayValue }}
     </div>
 
     <!-- Trend -->
@@ -40,12 +37,33 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { gsap } from 'gsap'
 
 const props = defineProps({
   title: String,
   value: [String, Number],
+  /** Cómo mostrar un valor numérico, p. ej. formatCurrency. */
+  format: { type: Function, default: (n) => n.toLocaleString('es-CL') },
   trend: Number,
   icon:  String
 })
+
+// El contador vive aquí y no en la vista: así Vue sigue siendo dueño del texto y el
+// formato (pesos, %) se mantiene durante la animación.
+const animated = ref(0)
+const counter = { value: 0 }
+
+watch(() => props.value, (target) => {
+  if (typeof target !== 'number') return
+  gsap.to(counter, {
+    value: target, duration: 1.2, ease: 'power2.out', overwrite: true,
+    onUpdate: () => { animated.value = Math.round(counter.value) },
+    onComplete: () => { animated.value = target }
+  })
+}, { immediate: true })
+
+const displayValue = computed(() => typeof props.value === 'number' ? props.format(animated.value) : props.value)
+
+onUnmounted(() => gsap.killTweensOf(counter))
 </script>

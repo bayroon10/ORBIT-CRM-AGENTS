@@ -28,7 +28,7 @@
           </div>
           <div class="flex space-x-3 items-center">
             <BaseButton
-              v-if="lead.ai_score === null"
+              v-if="lead.ai_score == null"
               variant="primary"
               @click="showAiModal = true"
             >
@@ -45,6 +45,8 @@
             >
               Re-analizar
             </BaseButton>
+
+            <BaseButton variant="secondary" size="sm" @click="showEditModal = true">Editar</BaseButton>
 
             <BaseButton
               v-if="canDelete"
@@ -262,6 +264,14 @@
                   </div>
                 </div>
 
+                <div class="flex items-start gap-3 py-3 border-b border-white/10">
+                  <div class="w-8 flex justify-center text-slate-500">📝</div>
+                  <div class="min-w-0">
+                    <div class="text-xs text-slate-500 uppercase tracking-wide">Notas</div>
+                    <div class="text-sm font-medium whitespace-pre-line break-words" :class="lead.notes ? 'text-slate-50' : 'text-slate-500'">{{ lead.notes || 'Sin notas' }}</div>
+                  </div>
+                </div>
+
                 <div class="flex items-center gap-3 py-3">
                   <div class="w-8 flex justify-center text-slate-500">📅</div>
                   <div>
@@ -305,33 +315,14 @@
             </BaseCard>
 
             <!-- Feed de Actividad -->
-            <BaseCard>
-              <div class="flex justify-between items-center mb-4">
-                <h2 class="font-semibold text-slate-50 text-lg">Actividad Reciente</h2>
-                <span class="bg-slate-800/50 border border-white/10 text-slate-400 px-2.5 py-0.5 rounded-full text-xs font-medium">{{ activities.length }}</span>
-              </div>
-
-              <div v-if="activities.length === 0" class="text-center py-4">
-                <p class="text-sm text-slate-400">Sin actividad registrada</p>
-              </div>
-
-              <div v-else class="space-y-0">
-                <div v-for="activity in activities" :key="activity.id" class="flex gap-4 py-4 border-b border-white/10 last:border-0">
-                  <div class="w-8 h-8 rounded-full bg-slate-900/50 border border-white/10 flex items-center justify-center shrink-0 shadow-sm text-sm">
-                    {{ getActivityIcon(activity.type) }}
-                  </div>
-                  <div class="flex-1 pt-1">
-                    <p class="text-sm text-slate-50">{{ activity.description }}</p>
-                    <p class="text-xs text-slate-400 mt-1">{{ formatDate(activity.created_at) }}</p>
-                  </div>
-                </div>
-              </div>
-            </BaseCard>
+            <ActivityTimeline :activities="activities" :lead-id="lead.id" @logged="onActivityLogged" />
 
           </div>
 
         </div>
       </div>
+
+      <LeadFormModal v-model="showEditModal" :lead="lead" @saved="fetchLead" />
 
       <!-- Modal de confirmación IA -->
       <OrbitModal v-model="showAiModal" title="Calificar lead con IA">
@@ -382,10 +373,13 @@ import { LeadsService } from '../services/leads.service'
 import { AuthService } from '../services/auth.service'
 import { isAdmin } from '../constants/roles'
 import { supabase } from '../lib/supabase'
+import ActivityTimeline from '../components/ActivityTimeline.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
+import LeadFormModal from '../components/LeadFormModal.vue'
 import OrbitModal from '../components/OrbitModal.vue'
+import { formatCurrency, formatDate } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -401,6 +395,7 @@ const showDeleteModal = ref(false)
 const deleteLoading = ref(false)
 const deleteError = ref('')
 
+const showEditModal = ref(false)
 const showAiModal = ref(false)
 const aiLoading = ref(false)
 const aiSuccess = ref(false)
@@ -410,34 +405,8 @@ const qualifyLead = async () => {
   aiLoading.value = true
   aiError.value = ''
 
-  // La calificación IA se procesa vía Edge Function: el secreto del webhook
-  // se inyecta server-side y nunca viaja en el bundle del cliente.
-  const EDGE_FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quick-processor`
-
   try {
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) throw new Error('Sesión inválida. Vuelve a iniciar sesión.')
-
-    const response = await fetch(EDGE_FUNCTION_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + session.access_token,
-        'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY
-      },
-      body: JSON.stringify({ lead_id: lead.value.id })
-    })
-
-    if (!response || !response.ok) {
-      throw new Error(`El servidor de automatización devolvió un código de error: ${response ? response.status : 'vacío'}`)
-    }
-
-    const text = await response.text()
-    const data = text ? JSON.parse(text) : {}
-
-    if (data.error) {
-      throw new Error(data.error)
-    }
+    await LeadsService.qualifyLead(lead.value.id)
 
     // Refrescar solo los campos AI sin destruir la vista completa
     await refreshAiFields()
@@ -447,18 +416,9 @@ const qualifyLead = async () => {
     setTimeout(() => { aiSuccess.value = false }, 4000)
 
   } catch (err) {
+    console.error('Error al calificar el lead:', err)
     showAiModal.value = false
-    if (
-      err.name === 'TypeError' ||
-      err.message.includes('Failed to fetch') ||
-      err.message.includes('fetch') ||
-      err.message.includes('código de error: vacío') ||
-      err.message.includes('empty')
-    ) {
-      aiError.value = 'El flujo de automatización n8n no devolvió ninguna respuesta (ERR_EMPTY_RESPONSE). Asegúrate de activar el flujo en la UI de n8n.'
-    } else {
-      aiError.value = err.message || 'Error al calificar el lead'
-    }
+    aiError.value = 'No se pudo completar el análisis. Revisa en n8n que el flujo de calificación esté activo e inténtalo de nuevo.'
     setTimeout(() => { aiError.value = '' }, 6000)
   } finally {
     aiLoading.value = false
@@ -546,21 +506,6 @@ const fetchLead = async () => {
   }
 }
 
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium'
-  }).format(date)
-}
-
-const formatCurrency = (value) => {
-  if (!value && value !== 0) return '—'
-  return '$' + new Intl.NumberFormat('es-CL', {
-    maximumFractionDigits: 0
-  }).format(value)
-}
-
 const getStatusVariant = (status) => {
   const map = {
     'nuevo': 'primary',
@@ -613,17 +558,6 @@ const getCategoryDescription = (category) => {
   return map[category] || ''
 }
 
-const getActivityIcon = (type) => {
-  if (!type) return '💬'
-  const t = type.toLowerCase()
-  if (t.includes('nota')) return '📝'
-  if (t.includes('llamada')) return '📞'
-  if (t.includes('email') || t.includes('correo')) return '✉️'
-  if (t.includes('reunion')) return '🤝'
-  if (t.includes('webhook') || t.includes('sistema') || t.includes('cread')) return '⚙️'
-  return '💬'
-}
-
 const getDealStageVariant = (stage) => {
   const map = {
     'prospecto': 'primary',
@@ -633,6 +567,10 @@ const getDealStageVariant = (stage) => {
     'perdido': 'danger'
   }
   return map[stage] || 'default'
+}
+
+const onActivityLogged = (activity) => {
+  activities.value.unshift(activity)
 }
 
 onMounted(() => {

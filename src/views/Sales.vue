@@ -29,17 +29,20 @@
       />
       <OrbitMetricCard 
         title="Monto Total" 
-        :value="formatCurrency(totalAmount)" 
+        :value="totalAmount"
+        :format="formatCurrency"
         icon="document" 
       />
       <OrbitMetricCard 
         title="Ticket Promedio" 
-        :value="formatCurrency(averageTicket)" 
+        :value="averageTicket"
+        :format="formatCurrency"
         icon="chart" 
       />
       <OrbitMetricCard 
         title="Tasa de Cierre" 
-        :value="winRate + '%'" 
+        :value="winRate"
+        :format="(n) => n + '%'"
         icon="users" 
       />
     </div>
@@ -87,7 +90,7 @@
                 </span>
               </td>
               <td class="px-6 py-4 text-slate-400 whitespace-nowrap">
-                {{ formatDate(sale.updated_at || sale.created_at) }}
+                {{ formatDate(sale.stage_updated_at || sale.updated_at) }}
               </td>
               <td class="px-6 py-4">
                 <div class="flex items-center gap-2">
@@ -105,6 +108,9 @@
             </tr>
           </tbody>
         </table>
+        <p v-if="sales.length < totalSales" class="px-6 py-4 text-xs text-slate-400 border-t border-white/10">
+          Se muestran las {{ sales.length.toLocaleString('es-CL') }} más recientes de {{ totalSales.toLocaleString('es-CL') }}. Los totales de arriba las incluyen todas.
+        </p>
       </div>
     </BaseCard>
   </div>
@@ -113,36 +119,28 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { SalesService } from '../services/sales.service'
+import { TotalsService } from '../services/totals.service'
 import OrbitEmptyState from '../components/OrbitEmptyState.vue'
 import OrbitMetricCard from '../components/OrbitMetricCard.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
+import { formatCurrency, formatDate } from '../utils/format'
 
 const sales = ref([])
 const loading = ref(true)
 const error = ref(null)
 
-const totalDealsCount = ref(0)
+const totals = ref({ deals_won: 0, deals_lost: 0, deals_won_value: 0 })
 
 const fetchSales = async () => {
   loading.value = true
   error.value = null
   try {
-    // 1. Obtener los ganados para la tabla
-    const { data, error: err } = await SalesService.getWonDeals()
-      
-    if (err) throw err
-    sales.value = data || []
-
-    // 2. Obtener el conteo total para la tasa de cierre (opcional pero lo hace real)
-    const { count, error: countErr } = await SalesService.getTotalDealsCount()
-      
-    if (!countErr && count != null) {
-      totalDealsCount.value = count
-    } else {
-      totalDealsCount.value = sales.value.length // fallback
-    }
-
+    const [wonDeals, totalsResponse] = await Promise.all([SalesService.getWonDeals(), TotalsService.getTotals()])
+    if (wonDeals.error) throw wonDeals.error
+    if (totalsResponse.error) throw totalsResponse.error
+    sales.value = wonDeals.data || []
+    totals.value = totalsResponse.data
   } catch (err) {
     console.error('Error fetching sales:', err)
     error.value = 'Ocurrió un error al cargar las ventas cerradas.'
@@ -164,33 +162,15 @@ const getInitials = (name) => {
   return name.substring(0, 2).toUpperCase()
 }
 
-const totalSales = computed(() => sales.value.length)
+const totalSales = computed(() => totals.value.deals_won)
+const totalAmount = computed(() => totals.value.deals_won_value)
 
-const totalAmount = computed(() => {
-  return sales.value.reduce((acc, sale) => acc + (Number(sale.value) || 0), 0)
-})
+const averageTicket = computed(() =>
+  totalSales.value === 0 ? 0 : Math.round(totalAmount.value / totalSales.value))
 
-const averageTicket = computed(() => {
-  if (totalSales.value === 0) return 0
-  return Math.round(totalAmount.value / totalSales.value)
-})
-
+// Ganados / (ganados + perdidos). Los abiertos todavía no son ni éxito ni fracaso.
 const winRate = computed(() => {
-  if (totalDealsCount.value === 0) return 0
-  return Math.round((totalSales.value / totalDealsCount.value) * 100)
+  const closed = totalSales.value + totals.value.deals_lost
+  return closed === 0 ? 0 : Math.round((totalSales.value / closed) * 100)
 })
-
-const formatCurrency = (value) => {
-  if (value === null || value === undefined) return '—'
-  return '$' + new Intl.NumberFormat('es-CL', {
-    maximumFractionDigits: 0
-  }).format(value)
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium'
-  }).format(new Date(dateString))
-}
 </script>

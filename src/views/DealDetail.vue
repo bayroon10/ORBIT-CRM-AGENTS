@@ -33,6 +33,7 @@
             <BaseBadge :variant="getStageVariant(deal.stage)">
               {{ deal.stage ? deal.stage.charAt(0).toUpperCase() + deal.stage.slice(1) : '' }}
             </BaseBadge>
+            <BaseButton variant="secondary" @click="showEditModal = true">Editar</BaseButton>
             <button 
               @click="router.push('/deals')"
               class="px-4 py-2 border border-white/10 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-50 hover:bg-slate-800/50 transition-colors"
@@ -166,33 +167,14 @@
             </BaseCard>
 
             <!-- Feed de Actividad -->
-            <BaseCard class="mb-6">
-              <div class="flex justify-between items-center mb-4">
-                <h2 class="font-semibold text-slate-50 text-lg">Actividad Reciente</h2>
-                <span class="bg-slate-800/50 border border-white/10 text-slate-400 px-2.5 py-0.5 rounded-full text-xs font-medium">{{ activities.length }}</span>
-              </div>
-
-              <div v-if="activities.length === 0" class="text-center py-4">
-                <p class="text-sm text-slate-400">Sin actividad registrada</p>
-              </div>
-
-              <div v-else class="space-y-0">
-                <div v-for="activity in activities" :key="activity.id" class="flex gap-4 py-4 border-b border-white/10 last:border-0">
-                  <div class="w-8 h-8 rounded-full bg-slate-900/50 border border-white/10 flex items-center justify-center shrink-0 shadow-sm text-sm">
-                    {{ getActivityIcon(activity.type) }}
-                  </div>
-                  <div class="flex-1 pt-1">
-                    <p class="text-sm text-slate-50">{{ activity.description }}</p>
-                    <p class="text-xs text-slate-400 mt-1">{{ formatDate(activity.created_at) }}</p>
-                  </div>
-                </div>
-              </div>
-            </BaseCard>
+            <ActivityTimeline :activities="activities" :deal-id="deal.id" :lead-id="deal.lead_id" @logged="onActivityLogged" />
 
           </div>
 
         </div>
       </div>
+
+      <DealFormModal v-model="showEditModal" :deal="deal" @saved="fetchDeal" />
     </template>
   </div>
 </template>
@@ -201,9 +183,12 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { DealsService } from '../services/deals.service'
+import ActivityTimeline from '../components/ActivityTimeline.vue'
 import BaseCard from '../components/BaseCard.vue'
 import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
+import DealFormModal from '../components/DealFormModal.vue'
+import { formatCurrency, formatDate, formatDateTime, isPastDue } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -213,6 +198,7 @@ const activities = ref([])
 const tasks = ref([])
 const loading = ref(true)
 const error = ref(null)
+const showEditModal = ref(false)
 
 const fetchDeal = async () => {
   loading.value = true
@@ -249,42 +235,10 @@ const fetchDeal = async () => {
   }
 }
 
-const formatDate = (dateString) => {
-  if (!dateString) return '—'
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium'
-  }).format(date)
-}
-
-const formatDateTime = (dateString) => {
-  if (!dateString) return '—'
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date)
-}
-
 const getRiskVariant = (score) => {
   if (score >= 75) return 'danger'
   if (score >= 40) return 'warning'
   return 'success'
-}
-
-const formatCurrency = (value) => {
-  if (!value && value !== 0) return '—'
-  return '$' + new Intl.NumberFormat('es-CL', {
-    maximumFractionDigits: 0
-  }).format(value)
-}
-
-const isPastDue = (dateString) => {
-  if (!dateString) return false
-  const closeDate = new Date(dateString + 'T00:00:00')
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return closeDate < today
 }
 
 const getStageVariant = (stage) => {
@@ -307,15 +261,8 @@ const getTaskStatusVariant = (status) => {
   return map[status] || 'default'
 }
 
-const getActivityIcon = (type) => {
-  if (!type) return '💬'
-  const t = type.toLowerCase()
-  if (t.includes('nota')) return '📝'
-  if (t.includes('llamada')) return '📞'
-  if (t.includes('email') || t.includes('correo')) return '✉️'
-  if (t.includes('reunion')) return '🤝'
-  if (t.includes('webhook') || t.includes('sistema') || t.includes('cread')) return '⚙️'
-  return '💬'
+const onActivityLogged = (activity) => {
+  activities.value.unshift(activity)
 }
 
 onMounted(() => {
